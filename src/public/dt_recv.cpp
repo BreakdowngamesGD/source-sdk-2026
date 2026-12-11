@@ -277,6 +277,8 @@ RecvProp RecvPropDataTable(
 	ret.SetDataTable( pTable );
 
 	// autumna: See comment in dt_recv_eng.cpp SetupClientSendTableHierarchy.
+	// TF2 uses bit 17 (SPROP_RECV_ALLOW_COLLAPSE) to mark collapsible client datatables;
+	// server-side SPROP_COLLAPSIBLE uses a different bit.
 	if ( ( varProxy == DataTableRecvProxy_StaticDataTable ) && ( offset == 0 ) )
 	{
 		ret.m_Flags |= SPROP_RECV_ALLOW_COLLAPSE;
