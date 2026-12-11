@@ -316,7 +316,14 @@ void CommentarySystem_PePlayerRunCommand( CBasePlayer *player, CUserCmd *ucmd );
 void CPlayerMove::RunCommand ( CBasePlayer *player, CUserCmd *ucmd, IMoveHelper *moveHelper )
 {
 	const float playerCurTime = player->m_nTickBase * TICK_INTERVAL;
+#ifdef HL2_EPISODIC
+	// During pause, the movement step time is zero.
+	// Normal command processing continues,
+	// but movement and gravity time do not elapse.
+	const float playerFrameTime = player->m_bGamePaused ? 0.0f : TICK_INTERVAL;
+#else
 	const float playerFrameTime = player->m_bGamePaused ? 0 : TICK_INTERVAL;
+#endif
 
 	if ( playerFrameTime > 0 && player->ShouldLimitUserCmdProcessing() )
 	{
