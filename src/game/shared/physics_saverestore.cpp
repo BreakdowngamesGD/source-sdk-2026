@@ -15,6 +15,9 @@
 #include "saverestoretypes.h"
 #include "gamestringpool.h"
 #include "datacache/imdlcache.h"
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+#include "episodic/episodic_physics_references.h"
+#endif
 
 #if !defined( CLIENT_DLL )
 #include "entitylist.h"
@@ -133,6 +136,10 @@ public:
 		SetDefLessFunc( m_PhysObjectModels );
 		SetDefLessFunc( m_PhysObjectCustomModels );
 		SetDefLessFunc( m_PhysCollideBBoxModels );
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		m_bReferenceAdapter = false;
+		m_nPhysicsVersion = PHYS_SAVE_RESTORE_VERSION;
+#endif
 	}
 
 	const char *GetBlockName()
@@ -149,6 +156,11 @@ public:
 		{
 			physenv->PreSave();
 		}
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		m_bReferenceAdapter = EpisodicPhysicsFixEnabled();
+		m_nPhysicsVersion = m_bReferenceAdapter ? EPISODIC_PHYSICS_REFERENCE_VERSION : PHYS_SAVE_RESTORE_VERSION;
+		m_References.Clear();
+#endif
 	}
 	
 	//---------------------------------
@@ -157,6 +169,13 @@ public:
 	{
 		m_blockHeader.pWorldObject = (uint32)(uintp)g_PhysWorldObject;
 		m_blockHeader.nWorldObjectHigh = (uint32)( (uint64)(uintp)g_PhysWorldObject >> 32 );
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		if ( m_bReferenceAdapter )
+		{
+			m_blockHeader.pWorldObject = m_References.SaveId( g_PhysWorldObject );
+			m_blockHeader.nWorldObjectHigh = 0;
+		}
+#endif
 		m_blockHeader.nSaved = m_QueuedSaves.Count();
 
 		while ( m_QueuedSaves.Count() )
@@ -192,7 +211,11 @@ public:
 
 	virtual void WriteSaveHeaders( ISave *pSave )
 	{
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		pSave->WriteShort( &m_nPhysicsVersion );
+#else
 		pSave->WriteShort( &PHYS_SAVE_RESTORE_VERSION );
+#endif
 		pSave->WriteAll( &m_blockHeader );
 	}
 	
@@ -205,6 +228,9 @@ public:
 		{
 			physenv->PostSave();
 		}
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		m_References.Clear();
+#endif
 	}
 	
 	//---------------------------------
@@ -231,9 +257,26 @@ public:
 		// No reason why any future version shouldn't try to retain backward compatability. The default here is to not do so.
 		short version = pRestore->ReadShort();
 		m_fDoLoad = ( version == PHYS_SAVE_RESTORE_VERSION );
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		m_bReferenceAdapter = EpisodicPhysicsFixEnabled();
+		m_nPhysicsVersion = version;
+		if ( version == EPISODIC_PHYSICS_REFERENCE_VERSION )
+		{
+			if ( !m_bReferenceAdapter )
+				Error( "This save requires -episodic_fix_physrestore\n" );
+
+			m_fDoLoad = true;
+		}
+		if ( m_bReferenceAdapter && !m_fDoLoad )
+			Error( "Episodic physics: unsupported save block version %d\n", version );
+#endif
 
 		m_blockHeader.Clear();
 		pRestore->ReadAll( &m_blockHeader );
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		if ( m_bReferenceAdapter && m_fDoLoad && m_blockHeader.nSaved < 0 )
+			Error( "Episodic physics: invalid saved object count\n" );
+#endif
 	}
 
 	//---------------------------------
@@ -250,6 +293,17 @@ public:
 				uint64 nWorldObjectLow = m_blockHeader.pWorldObject;
 				uint64 nWorldObject = ( (uint64)m_blockHeader.nWorldObjectHigh << 32 ) | nWorldObjectLow;
 				params.recreatedObjectList[0].pOldObject = (void *)(uintp)nWorldObject;
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+				if ( m_bReferenceAdapter )
+				{
+					m_References.Clear();
+					uint32 worldId = m_blockHeader.pWorldObject;
+					m_References.Register( worldId, g_PhysWorldObject );
+					// Retain native lifecycle bookkeeping, but its ID map is no
+					// longer used to resolve any of our reference fields.
+					params.recreatedObjectList[0].pOldObject = reinterpret_cast<void *>( static_cast<uintp>( worldId ) );
+				}
+#endif
 				physenv->PreRestore( params );
 			}
 
@@ -415,6 +469,9 @@ public:
 	{
 		if ( physenv )
 			physenv->PostRestore();
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		m_References.Clear();
+#endif
 
 		unsigned short i = m_QueuedRestores.FirstInorder();
 		while ( i != m_QueuedRestores.InvalidIndex() )
@@ -519,6 +576,18 @@ public:
 			if ( !pObject )
 				return;
 			physsaveparams_t params = { pSave, pObject, type };
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+			if ( m_bReferenceAdapter )
+			{
+				CEpisodicPhysicsTransfer transfer( m_References, pSave, pObject, type );
+
+				if ( !physenv->Save( params ) )
+					Error( "Episodic physics: native object save failed\n" );
+
+				transfer.CheckRoot();
+				return;
+			}
+#endif
 			physenv->Save( params );
 		}
 	}
@@ -530,6 +599,16 @@ public:
 		if ( physenv )
 		{
 			physrestoreparams_t params = { pRestore, ppObject, header.type, header.hEntity.Get(), STRING(header.modelName), pCollide, physenv, physgametrace };
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+			if ( m_bReferenceAdapter )
+			{
+				CEpisodicPhysicsTransfer transfer( m_References, pRestore, header.type,
+					m_nPhysicsVersion == PHYS_SAVE_RESTORE_VERSION );
+				bool succeeded = physenv->Restore( params );
+				transfer.FinishRestore( succeeded, *ppObject );
+				return;
+			}
+#endif
 			physenv->Restore( params );
 		}
 	}
@@ -696,6 +775,11 @@ private:
 
 	//---------------------------------
 	
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+	CEpisodicPhysicsReferences m_References;
+	bool m_bReferenceAdapter;
+	short m_nPhysicsVersion;
+#endif
 	PhysBlockHeader_t							m_blockHeader;
 };
 

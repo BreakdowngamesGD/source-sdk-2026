@@ -23,6 +23,9 @@
 #include "interval.h"
 #include "vphysics/object_hash.h"
 #include "datacache/imdlcache.h"
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+#include "episodic/episodic_physics_references.h"
+#endif
 #include "tier0/vprof.h"
 
 #if !defined( CLIENT_DLL )
@@ -392,6 +395,15 @@ void CSave::WriteShort( const short *value, int count )
 
 void CSave::WriteInt( const int *value, int count )
 {
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+	CEpisodicPhysicsTransfer *pTransfer = EpisodicPhysicsTransfer();
+	int id;
+	if ( pTransfer && pTransfer->Matches( this ) && pTransfer->WriteRoot( count, id ) )
+	{
+		BufferData( reinterpret_cast<const char *>( &id ), sizeof( id ) );
+		return;
+	}
+#endif
 	BufferData( (const char *)value, sizeof(int) * count );
 }
 
@@ -784,7 +796,12 @@ bool CSave::WriteBasicField( const char *pname, void *pData, datamap_t *pRootMap
 				((char *)pData) - pField->fieldOffset[ TD_OFFSET_NORMAL ],
 				pField
 			};
-			pField->pSaveRestoreOps->Save( fieldInfo, this );
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+			if ( !EpisodicSavePhysicsField( this, pRootMap, fieldInfo ) )
+#endif
+			{
+				pField->pSaveRestoreOps->Save( fieldInfo, this );
+			}
 			
 			EndBlock();
 			break;
@@ -818,6 +835,14 @@ bool CSave::WriteField( const char *pname, void *pData, datamap_t *pRootMap, typ
 
 int CSave::WriteFields( const char *pname, const void *pBaseData, datamap_t *pRootMap, typedescription_t *pFields, int fieldCount )
 {
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+	CEpisodicPhysicsTransfer *pTransfer = EpisodicPhysicsTransfer();
+	if ( pTransfer && pTransfer->Matches( this ) )
+	{
+		pTransfer->CheckRoot();
+		EpisodicValidatePhysicsSchema( pRootMap, pFields, fieldCount, pTransfer->Type() );
+	}
+#endif
 	typedescription_t *pTest;
 	int iHeaderPos = m_pData->GetCurPos();
 	int count = -1;
@@ -1460,7 +1485,12 @@ void CRestore::ReadBasicField( const SaveRestoreRecordHeader_t &header, void *pD
 				pField
 			};
 			
-			pField->pSaveRestoreOps->Restore( fieldInfo, this );
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+			if ( !EpisodicRestorePhysicsField( this, pRootMap, fieldInfo, header.size ) )
+#endif
+			{
+				pField->pSaveRestoreOps->Restore( fieldInfo, this );
+			}
 			
 			Assert( posNextField >= GetReadPos() );
 			SetReadPos( posNextField );
@@ -1630,6 +1660,14 @@ void CRestore::EndBlock()
 
 int CRestore::ReadFields( const char *pname, void *pBaseData, datamap_t *pRootMap, typedescription_t *pFields, int fieldCount )
 {
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+	CEpisodicPhysicsTransfer *pTransfer = EpisodicPhysicsTransfer();
+	if ( pTransfer && pTransfer->Matches( this ) )
+	{
+		pTransfer->CheckRoot();
+		EpisodicValidatePhysicsSchema( pRootMap, pFields, fieldCount, pTransfer->Type() );
+	}
+#endif
 	static int lastName = -1;
 	Verify( ReadShort() == sizeof(int) );			// First entry should be an int
 	int symName = m_pData->FindCreateSymbol(pname);
@@ -1683,6 +1721,11 @@ void CRestore::ReadHeader( SaveRestoreRecordHeader_t *pheader )
 		Assert( pheader!=NULL );
 		pheader->size = ReadShort();				// Read field size
 		pheader->symbol = ReadShort();				// Read field name token
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+		EpisodicValidatePhysicsRead( this, pheader->size,
+			m_pData ? m_pData->GetCurPos() : -1, m_pData ? m_pData->BytesAvailable() : 0,
+			m_BlockEndStack.Count() ? m_BlockEndStack.Tail() : -1 );
+#endif
 	}
 	else
 	{
@@ -1743,6 +1786,11 @@ char *CRestore::BufferPointer( void )
 
 void CRestore::BufferReadBytes( char *pOutput, int size )
 {
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+	EpisodicValidatePhysicsRead( this, size,
+		m_pData ? m_pData->GetCurPos() : -1, m_pData ? m_pData->BytesAvailable() : 0,
+		m_BlockEndStack.Count() ? m_BlockEndStack.Tail() : -1 );
+#endif
 	Assert( m_pData !=NULL );
 
 	if ( !m_pData || m_pData->BytesAvailable() == 0 )
@@ -1773,7 +1821,18 @@ int CRestore::ReadShort( short *pValue, int nElems, int nBytesAvailable )
 
 int CRestore::ReadInt( int *pValue, int nElems, int nBytesAvailable )
 {
-	return ReadSimple( pValue, nElems, nBytesAvailable );
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+	CEpisodicPhysicsTransfer *pTransfer = EpisodicPhysicsTransfer();
+	if ( pTransfer && pTransfer->Matches( this ) )
+		pTransfer->CheckRootRead( nElems, nBytesAvailable );
+#endif
+	// Preserve the public contract: this writes only the requested int bytes.
+	int nRead = ReadSimple( pValue, nElems, nBytesAvailable );
+#if defined( HL2_EPISODIC ) && defined( _WIN64 )
+	if ( pTransfer && pTransfer->Matches( this ) )
+		pTransfer->ReadRoot( pValue, nElems, nBytesAvailable, nRead );
+#endif
+	return nRead;
 }
 
 //-------------------------------------
