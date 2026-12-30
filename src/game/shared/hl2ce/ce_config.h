@@ -146,6 +146,10 @@ public:
 	int32 GetSuitAuxMode() const { return m_bEnabled ? m_nSuitAuxMode : MODE_OFF; }           // 0 = Unified AUX, 1 = EP2 separated flashlight
 	bool UseMovementPolish() const { return m_bEnabled && m_bMovementPolish; }
 
+	// Mapbase VScript & script_hook toggles
+	bool UseVScriptSafeWrappers() const { return m_bEnabled && m_bVScriptSafeWrappers; }
+	bool UseScriptHook() const { return m_bEnabled && m_bScriptHookEnabled; }
+
 	// Generic KeyValues lookup helpers for downstream HL2:CE modules
 	bool GetBool( const char *pszSection, const char *pszKey, bool bDefault ) const;
 	int32 GetMode( const char *pszSection, const char *pszKey, int32 nDefault, int32 nMin = MODE_OFF, int32 nMax = MODE_EXTENDED ) const;
@@ -204,6 +208,9 @@ private:
 	int32 m_nWeaponParityMode;
 	int32 m_nSuitAuxMode;
 	bool  m_bMovementPolish;
+
+	bool  m_bVScriptSafeWrappers;
+	bool  m_bScriptHookEnabled;
 };
 
 // Global config accessor

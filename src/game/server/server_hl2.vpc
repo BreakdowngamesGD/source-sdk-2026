@@ -60,6 +60,13 @@ $Project "Server (HL2)"
 			$File	"$SRCDIR\game\shared\hl2ce\ce_weapons_movement.h"
 			$File	"$SRCDIR\game\shared\hl2ce\ce_weapons_movement.cpp"
 
+			$Folder	"VScript"
+			{
+				$File	"$SRCDIR\game\shared\hl2ce\vscript\ce_vscript_safe.h"
+				$File	"$SRCDIR\game\shared\hl2ce\vscript\ce_vscript_safe.cpp"
+				$File	"$SRCDIR\game\shared\hl2ce\vscript\ce_script_hook.cpp"
+			}
+
 			$Folder	"Entities"
 			{
 				$File	"hl2ce\entities\ce_logic_suite.cpp"

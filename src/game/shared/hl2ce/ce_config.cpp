@@ -113,6 +113,10 @@ void CConfig::ResetToDefaults()
 	m_nSuitAuxMode           = MODE_OFF;      // 0 = Stock unified AUX
 #endif
 	m_bMovementPolish        = true;
+
+	// Mapbase VScript & script_hook toggles
+	m_bVScriptSafeWrappers   = true;
+	m_bScriptHookEnabled     = true;
 }
 
 //-----------------------------------------------------------------------------
@@ -173,6 +177,9 @@ void CConfig::ApplyParsedKeyValues( KeyValues *pRoot )
 	m_nWeaponParityMode      = GetMode( "Features", "ce_weapon_parity_mode", m_nWeaponParityMode, MODE_OFF, MODE_STANDARD );
 	m_nSuitAuxMode           = GetMode( "Features", "ce_suit_aux_mode", m_nSuitAuxMode, MODE_OFF, MODE_STANDARD );
 	m_bMovementPolish        = GetBool( "Features", "ce_movement_polish", m_bMovementPolish );
+
+	m_bVScriptSafeWrappers   = GetBool( "Features", "ce_vscript_safe_wrappers", m_bVScriptSafeWrappers );
+	m_bScriptHookEnabled     = GetBool( "Features", "ce_script_hook_enabled", m_bScriptHookEnabled );
 }
 
 //-----------------------------------------------------------------------------
@@ -444,6 +451,8 @@ void CConfig::DumpToConsole() const
 	Msg( "  features.weapon_parity    = %d\n", m_nWeaponParityMode );
 	Msg( "  features.suit_aux_mode    = %d\n", m_nSuitAuxMode );
 	Msg( "  features.movement_polish  = %d\n", m_bMovementPolish ? 1 : 0 );
+	Msg( "  features.vscript_wrappers = %d\n", m_bVScriptSafeWrappers ? 1 : 0 );
+	Msg( "  features.script_hook      = %d\n", m_bScriptHookEnabled ? 1 : 0 );
 	Msg( "  save_abi                  = v%u, %u-bit, flags=0x%08X, hash=0x%08X\n",
 		abi.m_nABIVersion, abi.m_nPointerSize * 8u, abi.m_nFeatureFlags, abi.m_nConfigHash );
 }

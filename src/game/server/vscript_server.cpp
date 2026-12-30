@@ -6,6 +6,9 @@
 
 #include "cbase.h"
 #include "vscript_server.h"
+#ifdef HL2CE
+#include "vscript/ce_vscript_safe.h"
+#endif
 #include "icommandline.h"
 #include "tier1/utlbuffer.h"
 #include "tier1/fmtstr.h"
@@ -2611,6 +2614,9 @@ bool VScriptServerInit()
 #endif
 
 				g_pScriptVM->RegisterAllClasses();
+#ifdef HL2CE
+				hl2ce::vscript::RegisterSafeBindings( g_pScriptVM );
+#endif
 				
 				if ( GameRules() )
 				{
