@@ -1,0 +1,4 @@
+// Half-Life 2: Community Edition (HL2:CE) — Episodic Hammer FGD entry point
+// Includes the shared HL2:CE Mapbase FGD definitions for Episode One & Two.
+
+@include "../hl2/hl2ce_mapbase.fgd"

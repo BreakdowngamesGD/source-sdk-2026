@@ -1,0 +1,4 @@
+// Half-Life 2: Community Edition (HL2:CE) — Base HL2 Hammer FGD entry point
+// Place alongside stock Valve halflife2.fgd / base.fgd in your Hammer FGD configuration.
+
+@include "hl2ce_mapbase.fgd"

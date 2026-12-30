@@ -1,0 +1,406 @@
+//========= Half-Life 2: Community Edition (HL2:CE) ===========================//
+//
+// Purpose: Hammer FGD definitions for HL2:CE Mapbase entities, extended logic,
+//          filters, env_entity_maker+, radar waypoints, script_hook,
+//          expanded ai_script_conditions, and custom NPC loadout KeyValues.
+//
+//=============================================================================//
+
+//-----------------------------------------------------------------------------
+// Base Classes
+//-----------------------------------------------------------------------------
+@BaseClass = HL2CE_NPCLoadout
+[
+	hl2ce_armor(integer) : "HL2:CE Armor" : 0 : "Initial custom armor pool (absorbs 65% of ballistic/melee/blast damage). Requires ce_npc_custom_loadouts=1."
+	hl2ce_weapon_override(string) : "HL2:CE Weapon Override" : "" : "Optional weapon classname override applied on Activate (e.g. weapon_ar2, weapon_shotgun)."
+	hl2ce_damage_mult(float) : "HL2:CE Damage Multiplier" : "1.0" : "Outgoing damage multiplier (0.05 to 10.0)."
+	hl2ce_drop_ammo(string) : "HL2:CE Drop Ammo Class" : "" : "Optional ammo pickup classname spawned on death (e.g. item_ammo_ar2, item_box_buckshot)."
+]
+
+@BaseClass = HL2CE_BaseFilter
+[
+	targetname(target_source) : "Name" : : "The name that other entities refer to this entity by."
+	Negated(choices) : "Filter mode" : 0 : "If set to Allow, only entities matching the criteria pass. If Disallow, only entities NOT matching pass." =
+	[
+		0 : "Allow entities that match criteria"
+		1 : "Disallow entities that match criteria"
+	]
+
+	input TestActivator(void) : "Test the activator against the filter and fire OnPass or OnFail."
+	output OnPass(void) : "Fired in response to TestActivator input if the activator passes the filter."
+	output OnFail(void) : "Fired in response to TestActivator input if the activator fails to pass the filter."
+]
+
+//-----------------------------------------------------------------------------
+// Extended Logic Suite & Entity Finder (ce_logic_suite_extended)
+//-----------------------------------------------------------------------------
+@PointClass base(Targetname) iconsprite("editor/logic_case.vmt") = logic_math :
+	"HL2:CE arithmetic and unary math evaluator."
+[
+	ValueA(float) : "Value A" : "0" : "Primary operand A."
+	ValueB(float) : "Value B" : "0" : "Secondary operand B."
+	MinValue(float) : "Clamp Min" : "0" : "Minimum value for Clamp operation."
+	MaxValue(float) : "Clamp Max" : "1" : "Maximum value for Clamp operation."
+	Operation(choices) : "Operation" : 0 =
+	[
+		0 : "Add (A + B)"
+		1 : "Subtract (A - B)"
+		2 : "Multiply (A * B)"
+		3 : "Divide (A / B)"
+		4 : "Modulo (A % B)"
+		5 : "Power (A ^ B)"
+		6 : "Min(A, B)"
+		7 : "Max(A, B)"
+		8 : "Abs(A)"
+		9 : "Floor(A)"
+		10 : "Ceil(A)"
+		11 : "Round(A)"
+		12 : "Sqrt(A)"
+		13 : "Sin(A deg)"
+		14 : "Cos(A deg)"
+		15 : "Clamp(A, Min, Max)"
+	]
+
+	input SetValueA(float) : "Set operand A."
+	input SetValueB(float) : "Set operand B."
+	input SetOperation(integer) : "Set math operation index (0-15)."
+	input Evaluate(void) : "Evaluate current operation and fire OutValue / OutIntValue."
+	input EvaluateWithA(float) : "Set operand A and immediately evaluate."
+	input EvaluateWithB(float) : "Set operand B and immediately evaluate."
+	input Add(float) : "Add value to A and output result."
+	input Subtract(float) : "Subtract value from A and output result."
+	input Multiply(float) : "Multiply A by value and output result."
+	input Divide(float) : "Divide A by value and output result."
+
+	output OutValue(float) : "Fired with the floating-point result."
+	output OutIntValue(integer) : "Fired with the integer-truncated result."
+	output OnError(void) : "Fired on division by zero, negative sqrt, or invalid operation."
+]
+
+@PointClass base(Targetname) iconsprite("editor/logic_branch.vmt") = logic_switch :
+	"HL2:CE stateful boolean or multi-state switch entity."
+[
+	InitialState(choices) : "Initial State" : 0 =
+	[
+		0 : "Off"
+		1 : "On"
+	]
+	StartDisabled(choices) : "Start Disabled" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	State(integer) : "Numeric State" : 0 : "Initial integer state (0..MaxState)."
+	MaxState(integer) : "Max State" : 1 : "Maximum state value for CycleState."
+
+	input Toggle(void) : "Toggle between 0 and 1."
+	input TurnOn(void) : "Set state to 1."
+	input TurnOff(void) : "Set state to 0."
+	input SetState(integer) : "Set numeric state directly."
+	input CycleState(void) : "Increment state modulo (MaxState + 1)."
+	input Test(void) : "Fire OnTrue if non-zero, otherwise OnFalse."
+	input Enable(void) : "Enable the switch."
+	input Disable(void) : "Disable the switch."
+
+	output OnTurnedOn(void) : "Fired when transitioning from Off to On."
+	output OnTurnedOff(void) : "Fired when transitioning from On to Off."
+	output OnTrue(void) : "Fired by Test when state is non-zero."
+	output OnFalse(void) : "Fired by Test when state is zero."
+	output OutState(integer) : "Fired with the current numeric state."
+]
+
+@PointClass base(Targetname) iconsprite("editor/logic_case.vmt") = logic_format :
+	"HL2:CE / Mapbase string formatter supporting {0}..{7} parameter substitution."
+[
+	SetInputValue(string) : "Format String" : "" : "Template string containing {0}..{7} placeholders."
+	SetParameter0(string) : "Parameter 0" : ""
+	SetParameter1(string) : "Parameter 1" : ""
+	SetParameter2(string) : "Parameter 2" : ""
+	SetParameter3(string) : "Parameter 3" : ""
+	SetParameter4(string) : "Parameter 4" : ""
+	SetParameter5(string) : "Parameter 5" : ""
+	SetParameter6(string) : "Parameter 6" : ""
+	SetParameter7(string) : "Parameter 7" : ""
+	SetBackupParameter(string) : "Backup Parameter" : ""
+
+	input SetInputValue(string) : "Set the format template string."
+	input SetParameter0(string) : "Set parameter 0."
+	input SetParameter1(string) : "Set parameter 1."
+	input SetParameter2(string) : "Set parameter 2."
+	input SetParameter3(string) : "Set parameter 3."
+	input SetParameter4(string) : "Set parameter 4."
+	input SetParameter5(string) : "Set parameter 5."
+	input SetParameter6(string) : "Set parameter 6."
+	input SetParameter7(string) : "Set parameter 7."
+	input SetBackupParameter(string) : "Set fallback parameter string."
+	input GetFormattedValue(void) : "Format the string and fire OutFormattedValue."
+
+	output OutFormattedValue(string) : "Fired with the formatted output string."
+]
+
+@PointClass base(Targetname) iconsprite("editor/info_target.vmt") = point_entity_finder :
+	"Finds an entity using nearest, farthest, or random heuristics and fires OnFoundEntity / OutFoundEntity."
+[
+	method(choices) : "Find Method" : 0 =
+	[
+		0 : "Nearest"
+		1 : "Farthest"
+		2 : "Random"
+	]
+	filtername(filterclass) : "Filter Name" : "" : "Optional filter restricting candidate entities."
+	referencename(target_destination) : "Reference Entity" : "" : "Entity to measure distance from (defaults to self)."
+
+	input FindEntity(void) : "Execute the entity search."
+
+	output OnFoundEntity(void) : "Fired when an entity is found (found entity is !caller)."
+	output OutFoundEntity(ehandle) : "Fired with the found entity handle."
+	output OnNotFound(void) : "Fired when no matching entity was found."
+]
+
+//-----------------------------------------------------------------------------
+// Extended Filter Suite (ce_filters_extended)
+//-----------------------------------------------------------------------------
+@FilterClass base(HL2CE_BaseFilter) iconsprite("editor/filter_name.vmt") = filter_activator_keyvalue :
+	"Filters entities by a datamap keyvalue/field name and optional wildcard value."
+[
+	keyname(string) : "Key Name" : "" : "Keyfield or pseudo-key name (e.g. classname, targetname, model, health, spawnflags)."
+	value(string) : "Value" : "" : "Expected value (supports '*' wildcards; leave empty to test key existence)."
+
+	input SetKeyName(string) : "Change the key name to inspect."
+	input SetField(string) : "Alias for SetKeyName."
+	input SetValue(string) : "Change the expected value pattern."
+]
+
+@FilterClass base(filter_activator_keyvalue) iconsprite("editor/filter_name.vmt") = filter_activator_keyfield :
+	"Mapbase alias for filter_activator_keyvalue."
+[
+]
+
+@FilterClass base(HL2CE_BaseFilter) iconsprite("editor/filter_name.vmt") = filter_activator_model :
+	"Filters entities by model path (supports '*' wildcards) and optional skin index."
+[
+	filtermodel(studio) : "Filter Model" : "" : "Model path or wildcard pattern to match."
+	skin(string) : "Filter Skin" : "-1" : "Skin index to match (-1 or empty matches any skin)."
+
+	input SetModel(string) : "Change the filter model pattern."
+	input SetField(string) : "Alias for SetModel."
+	input SetSkin(string) : "Change the skin filter."
+]
+
+@FilterClass base(HL2CE_BaseFilter) iconsprite("editor/filter_name.vmt") = filter_activator_flag :
+	"Filters entities by bitmask against entity flags, spawnflags, effects, or EFL flags."
+[
+	flags(integer) : "Flag Bitmask" : 0 : "Integer bitmask to test."
+	flagtype(choices) : "Flag Source" : 0 =
+	[
+		0 : "Entity Flags (FL_*)"
+		1 : "Spawnflags"
+		2 : "Effects (EF_*)"
+		3 : "EFL Flags (EFL_*)"
+	]
+	FilterType(choices) : "Match Mode" : 0 =
+	[
+		0 : "Contains Any Bit"
+		1 : "Contains All Bits"
+		2 : "Exact Match"
+	]
+
+	input SetFlags(integer) : "Change the flag bitmask."
+]
+
+@FilterClass base(HL2CE_BaseFilter) iconsprite("editor/filter_multiple.vmt") = filter_multi :
+	"HL2:CE expanded multi-filter supporting up to 16 sub-filters and AND/OR/XOR/NAND/NOR logic."
+[
+	FilterType(choices) : "Logic Type" : 0 =
+	[
+		0 : "AND (all filters must pass)"
+		1 : "OR (any filter must pass)"
+		2 : "XOR (exactly one filter must pass)"
+		3 : "NAND (not all filters pass)"
+		4 : "NOR (no filters pass)"
+	]
+	Filter01(filterclass) : "Filter 1"
+	Filter02(filterclass) : "Filter 2"
+	Filter03(filterclass) : "Filter 3"
+	Filter04(filterclass) : "Filter 4"
+	Filter05(filterclass) : "Filter 5"
+	Filter06(filterclass) : "Filter 6"
+	Filter07(filterclass) : "Filter 7"
+	Filter08(filterclass) : "Filter 8"
+	Filter09(filterclass) : "Filter 9"
+	Filter10(filterclass) : "Filter 10"
+	Filter11(filterclass) : "Filter 11"
+	Filter12(filterclass) : "Filter 12"
+	Filter13(filterclass) : "Filter 13"
+	Filter14(filterclass) : "Filter 14"
+	Filter15(filterclass) : "Filter 15"
+	Filter16(filterclass) : "Filter 16"
+]
+
+@FilterClass base(HL2CE_BaseFilter) iconsprite("editor/filter_name.vmt") = filter_damage_type :
+	"HL2:CE expanded damage type filter with bitmask match modes."
+[
+	damagetype(integer) : "Damage Type" : 0
+	FilterType(choices) : "Match Mode" : 0 =
+	[
+		0 : "Exact Match (Stock)"
+		1 : "Contains Any Bit"
+		2 : "Contains All Bits"
+	]
+
+	input SetDamageType(integer) : "Set the damage type bitmask."
+]
+
+@FilterClass base(HL2CE_BaseFilter) iconsprite("editor/filter_name.vmt") = filter_enemy :
+	"HL2:CE enhanced enemy filter with dynamic SetEnemyName / SetField input."
+[
+	filtername(string) : "Enemy Name / Class" : ""
+	filter_radius(float) : "Radius" : "0"
+	filter_outer_radius(float) : "Outer Radius" : "0"
+	filter_max_per_enemy(integer) : "Max Squadmates Per Enemy" : 0
+
+	input SetField(string) : "Set enemy targetname or classname."
+	input SetEnemyName(string) : "Alias for SetField."
+]
+
+//-----------------------------------------------------------------------------
+// env_entity_maker+ Extensions (ce_env_entity_maker_plus)
+//-----------------------------------------------------------------------------
+@PointClass base(Targetname, Angles) iconsprite("editor/env_entity_maker.vmt") = env_entity_maker :
+	"HL2:CE enhanced env_entity_maker with post-spawn KeyValue/output injection and blocked-hull failure outputs."
+[
+	EntityTemplate(target_destination) : "Point_template To Spawn" : ""
+	PostSpawnDirection(angle) : "PostSpawn Direction" : "0 0 0"
+	PostSpawnDirectionVariance(float) : "PostSpawn Direction Variance" : "0.15"
+	PostSpawnSpeed(float) : "PostSpawn Speed" : "0"
+	PostSpawnInheritAngles(choices) : "PostSpawn Inherit Angles" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	PostSpawnKeyValues(string) : "HL2:CE Post-Spawn KeyValues" : "" : "Semicolon-separated 'key=value' pairs applied to spawned entities."
+	PostSpawnOutputs(string) : "HL2:CE Post-Spawn Outputs" : "" : "Semicolon-separated 'OutputName target,Input,Param,Delay,Times' entries."
+
+	input ForceSpawn(void) : "Spawn an instance of the template."
+	input ForceSpawnAtEntityOrigin(target_destination) : "Spawn at the specified entity's origin."
+	input ForceSpawnAtEntityCenter(target_destination) : "Spawn at the specified entity's WorldSpaceCenter."
+	input ForceSpawnAtPosition(vector) : "Spawn at the specified world coordinates."
+	input SetPostSpawnKeyValues(string) : "Update post-spawn KeyValues specification."
+	input SetPostSpawnOutputs(string) : "Update post-spawn Outputs specification."
+
+	output OnEntitySpawned(void) : "Fired when the template is spawned."
+	output OnEntityFailedSpawn(void) : "Fired when spawning fails."
+	output OutSpawnedEntity(ehandle) : "Fired for each spawned entity handle."
+	output OnFailedSpawnBlocked(void) : "Fired when spawning fails due to a blocked hull (activator is blocker)."
+	output OnBlockedByEntity(ehandle) : "Fired with the entity blocking the spawn hull."
+]
+
+//-----------------------------------------------------------------------------
+// Radar Targets & Dynamic HUD Waypoints (ce_radar_waypoints)
+//-----------------------------------------------------------------------------
+@PointClass base(Targetname) iconsprite("editor/info_target.vmt") = info_radar_target :
+	"Radar / HUD waypoint target entity (supported in both HL2 and Episodic)."
+[
+	StartDisabled(choices) : "Start Disabled" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	radius(float) : "Detection Radius" : "0" : "Max distance from player (0 = unlimited)."
+	type(choices) : "Contact Type" : 0 =
+	[
+		0 : "Generic / Lambda Cache"
+		1 : "Magnusson Device"
+		2 : "Dog"
+		3 : "Ally Installation"
+		4 : "Enemy"
+		5 : "Large Enemy"
+	]
+	mode(choices) : "Mode" : 0 =
+	[
+		0 : "Normal"
+		1 : "Sticky"
+	]
+
+	input Enable(void) : "Enable this radar target."
+	input Disable(void) : "Disable this radar target."
+	input SetType(integer) : "Set radar icon type."
+	input SetRadius(float) : "Set radar detection radius."
+]
+
+@PointClass base(info_radar_target) iconsprite("editor/info_target.vmt") = info_radar_waypoint :
+	"HL2:CE dynamic HUD waypoint entity with proximity radius outputs."
+[
+	label(string) : "Waypoint Label" : ""
+
+	input Toggle(void) : "Toggle waypoint enabled state."
+	input SetLabel(string) : "Set waypoint label text."
+
+	output OnPlayerEnteredRadius(void) : "Fired when the player enters the waypoint radius."
+	output OnPlayerExitedRadius(void) : "Fired when the player exits the waypoint radius."
+]
+
+//-----------------------------------------------------------------------------
+// VScript script_hook Entity (ce_script_hook_enabled)
+//-----------------------------------------------------------------------------
+@PointClass base(Targetname) iconsprite("editor/logic_script.vmt") = script_hook :
+	"HL2:CE Hammer-placeable entity bridging I/O events (OnTrigger, OnEntitySpawned, OnNPCDied) into Squirrel VScript."
+[
+	StartDisabled(choices) : "Start Disabled" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	HookName(string) : "Script Hook Name" : "" : "VScript hook name fired via RunScriptHook()."
+	ScriptFunction(string) : "Squirrel Callback Function" : "" : "Optional Squirrel function name invoked directly with event table."
+	EntityFilter(filterclass) : "Entity Filter" : "" : "Optional filter restricting which entities trigger spawn/death hooks."
+	ClassFilter(string) : "Classname Filter" : "" : "Optional classname restriction (e.g. npc_combine_s)."
+	ListenSpawn(choices) : "Listen For Entity Spawns" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	ListenNPCDeath(choices) : "Listen For NPC Deaths" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+
+	input Trigger(void) : "Fire OnTrigger and dispatch to Squirrel."
+	input Enable(void) : "Enable the script hook."
+	input Disable(void) : "Disable the script hook."
+	input SetHookName(string) : "Change the VScript hook name."
+	input SetScriptFunction(string) : "Change the Squirrel callback function."
+
+	output OnTrigger(void) : "Fired on Trigger input."
+	output OnEntitySpawned(void) : "Fired when a matching entity spawns."
+	output OnNPCDied(void) : "Fired when a matching NPC dies."
+	output OnHookExecuted(void) : "Fired after dispatching to Squirrel."
+]
+
+//-----------------------------------------------------------------------------
+// Expanded ai_script_conditions Predicates (ce_logic_suite_extended)
+//-----------------------------------------------------------------------------
+@BaseClass = HL2CE_AIScriptConditionsExt
+[
+	MinHealthRatio(float) : "HL2:CE Min Health Ratio" : "-1" : "Minimum actor health ratio (0.0-1.0, -1 = ignore)."
+	MaxHealthRatio(float) : "HL2:CE Max Health Ratio" : "-1" : "Maximum actor health ratio (0.0-1.0, -1 = ignore)."
+	RequiredWeaponClass(string) : "HL2:CE Required Weapon Class" : "" : "Actor must hold this active weapon classname."
+	MinSquadCount(integer) : "HL2:CE Min Squad Count" : -1 : "Minimum squad member count (-1 = ignore)."
+	MaxSquadCount(integer) : "HL2:CE Max Squad Count" : -1 : "Maximum squad member count (-1 = ignore)."
+	ActorTargetFOV(float) : "HL2:CE Actor-to-Target FOV" : "-1" : "Actor LOS cone angle toward target (-1 = ignore)."
+	ActorTargetFOVTrueCone(choices) : "HL2:CE Actor-to-Target True Cone" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	AlertState(choices) : "HL2:CE Exact Alert State" : 0 =
+	[
+		0 : "Any"
+		1 : "Idle"
+		2 : "Alert"
+		3 : "Combat"
+	]
+	MinArmor(integer) : "HL2:CE Min Armor" : -1 : "Minimum actor armor (-1 = ignore)."
+	MaxArmor(integer) : "HL2:CE Max Armor" : -1 : "Maximum actor armor (-1 = ignore)."
+]
