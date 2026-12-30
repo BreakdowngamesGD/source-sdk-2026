@@ -10,6 +10,10 @@
 #include "entityoutput.h"
 #include "TemplateEntities.h"
 #include "point_template.h"
+#ifdef HL2CE
+#include "ce_config.h"
+#include "hl2ce/entities/ce_env_entity_maker_plus.h"
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -39,6 +43,12 @@ public:
 	void		 CheckSpawnThink( void );
 	void		 InputForceSpawn( inputdata_t &inputdata );
 	void		 InputForceSpawnAtEntityOrigin( inputdata_t &inputdata );
+#ifdef HL2CE
+	void		 InputForceSpawnAtEntityCenter( inputdata_t &inputdata );
+	void		 InputForceSpawnAtPosition( inputdata_t &inputdata );
+	void		 InputSetPostSpawnKeyValues( inputdata_t &inputdata );
+	void		 InputSetPostSpawnOutputs( inputdata_t &inputdata );
+#endif
 
 	void		 SpawnEntityFromScript();
 	void		 SpawnEntityAtEntityOriginFromScript( HSCRIPT hEntity );
@@ -68,6 +78,13 @@ private:
 
 	COutputEvent	m_pOutputOnSpawned;
 	COutputEvent	m_pOutputOnFailedSpawn;
+#ifdef HL2CE
+	string_t		m_iszPostSpawnKeyValues;
+	string_t		m_iszPostSpawnOutputs;
+	COutputEHANDLE	m_pOutputOutEntity;
+	COutputEvent	m_pOutputOnFailedSpawnBlocked;
+	COutputEHANDLE	m_pOutputOnBlockedByEntity;
+#endif
 };
 
 BEGIN_DATADESC( CEnvEntityMaker )
@@ -81,14 +98,29 @@ BEGIN_DATADESC( CEnvEntityMaker )
 	DEFINE_KEYFIELD( m_flPostSpawnDirectionVariance, FIELD_FLOAT, "PostSpawnDirectionVariance" ),
 	DEFINE_KEYFIELD( m_flPostSpawnSpeed, FIELD_FLOAT, "PostSpawnSpeed" ),
 	DEFINE_KEYFIELD( m_bPostSpawnUseAngles, FIELD_BOOLEAN, "PostSpawnInheritAngles" ),
+#ifdef HL2CE
+	DEFINE_KEYFIELD( m_iszPostSpawnKeyValues, FIELD_STRING, "PostSpawnKeyValues" ),
+	DEFINE_KEYFIELD( m_iszPostSpawnOutputs, FIELD_STRING, "PostSpawnOutputs" ),
+#endif
 
 	// Outputs
 	DEFINE_OUTPUT( m_pOutputOnSpawned, "OnEntitySpawned" ),
 	DEFINE_OUTPUT( m_pOutputOnFailedSpawn, "OnEntityFailedSpawn" ),
+#ifdef HL2CE
+	DEFINE_OUTPUT( m_pOutputOutEntity, "OutSpawnedEntity" ),
+	DEFINE_OUTPUT( m_pOutputOnFailedSpawnBlocked, "OnFailedSpawnBlocked" ),
+	DEFINE_OUTPUT( m_pOutputOnBlockedByEntity, "OnBlockedByEntity" ),
+#endif
 
 	// Inputs
 	DEFINE_INPUTFUNC( FIELD_VOID, "ForceSpawn", InputForceSpawn ),
 	DEFINE_INPUTFUNC( FIELD_STRING, "ForceSpawnAtEntityOrigin", InputForceSpawnAtEntityOrigin ),
+#ifdef HL2CE
+	DEFINE_INPUTFUNC( FIELD_STRING, "ForceSpawnAtEntityCenter", InputForceSpawnAtEntityCenter ),
+	DEFINE_INPUTFUNC( FIELD_VECTOR, "ForceSpawnAtPosition", InputForceSpawnAtPosition ),
+	DEFINE_INPUTFUNC( FIELD_STRING, "SetPostSpawnKeyValues", InputSetPostSpawnKeyValues ),
+	DEFINE_INPUTFUNC( FIELD_STRING, "SetPostSpawnOutputs", InputSetPostSpawnOutputs ),
+#endif
 
 	// Functions
 	DEFINE_THINKFUNC( CheckSpawnThink ),
@@ -252,7 +284,34 @@ void CEnvEntityMaker::SpawnEntity( Vector vecAlternateOrigin, QAngle vecAlternat
 		}
 	}
 
+#ifdef HL2CE
+	if ( hl2ce::GetConfig().UseEnvEntityMakerPlus() )
+	{
+		if ( m_iszPostSpawnKeyValues != NULL_STRING )
+		{
+			hl2ce::ApplyPostSpawnKeyValues( hNewEntities, STRING( m_iszPostSpawnKeyValues ) );
+		}
+		if ( m_iszPostSpawnOutputs != NULL_STRING )
+		{
+			hl2ce::ApplyPostSpawnOutputs( hNewEntities, STRING( m_iszPostSpawnOutputs ) );
+		}
+	}
+#endif
+
 	pTemplate->CreationComplete( hNewEntities );
+
+#ifdef HL2CE
+	if ( hl2ce::GetConfig().UseEnvEntityMakerPlus() )
+	{
+		for ( int i = 0; i < hNewEntities.Count(); i++ )
+		{
+			if ( hNewEntities[i] )
+			{
+				m_pOutputOutEntity.Set( hNewEntities[i], hNewEntities[i], this );
+			}
+		}
+	}
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -374,7 +433,16 @@ void CEnvEntityMaker::CheckSpawnThink( void )
 
 	// Check to see if there's enough room to spawn
 	if ( !HasRoomToSpawn() )
+	{
+#ifdef HL2CE
+		if ( hl2ce::GetConfig().UseEnvEntityMakerPlus() )
+		{
+			m_pOutputOnFailedSpawnBlocked.FireOutput( m_hCurrentBlocker.Get(), this );
+			m_pOutputOnBlockedByEntity.Set( m_hCurrentBlocker.Get(), m_hCurrentBlocker.Get(), this );
+		}
+#endif
 		return;
+	}
 
 	// We're clear, now check to see if the player's looking
 	if ( !( HasSpawnFlags( SF_ENTMAKER_IGNOREFACING ) ) && IsPlayerLooking() )
@@ -397,6 +465,13 @@ void CEnvEntityMaker::InputForceSpawn( inputdata_t &inputdata )
 	if ( HasSpawnFlags( SF_ENTMAKER_CHECK_FOR_SPACE ) && !HasRoomToSpawn() )
 	{
 		m_pOutputOnFailedSpawn.FireOutput( this, this );
+#ifdef HL2CE
+		if ( hl2ce::GetConfig().UseEnvEntityMakerPlus() )
+		{
+			m_pOutputOnFailedSpawnBlocked.FireOutput( m_hCurrentBlocker.Get(), this );
+			m_pOutputOnBlockedByEntity.Set( m_hCurrentBlocker.Get(), m_hCurrentBlocker.Get(), this );
+		}
+#endif
 		return;
 	}
 
@@ -420,3 +495,48 @@ void CEnvEntityMaker::InputForceSpawnAtEntityOrigin( inputdata_t &inputdata )
 		SpawnEntity( pTargetEntity->GetAbsOrigin(), pTargetEntity->GetAbsAngles() );
 	}
 }
+
+#ifdef HL2CE
+void CEnvEntityMaker::InputForceSpawnAtEntityCenter( inputdata_t &inputdata )
+{
+	if ( !hl2ce::GetConfig().UseEnvEntityMakerPlus() )
+		return;
+
+	CBaseEntity *pTargetEntity = gEntList.FindEntityByName( NULL, inputdata.value.String(), this, inputdata.pActivator, inputdata.pCaller );
+	if ( pTargetEntity )
+	{
+		SpawnEntity( pTargetEntity->WorldSpaceCenter(), pTargetEntity->GetAbsAngles() );
+	}
+}
+
+void CEnvEntityMaker::InputForceSpawnAtPosition( inputdata_t &inputdata )
+{
+	if ( !hl2ce::GetConfig().UseEnvEntityMakerPlus() )
+		return;
+
+	Vector vecPos;
+	inputdata.value.Vector3D( vecPos );
+	if ( vecPos != vec3_origin && vecPos.IsValid() )
+	{
+		SpawnEntity( vecPos, GetLocalAngles() );
+	}
+}
+
+void CEnvEntityMaker::InputSetPostSpawnKeyValues( inputdata_t &inputdata )
+{
+	if ( !hl2ce::GetConfig().UseEnvEntityMakerPlus() )
+		return;
+
+	inputdata.value.Convert( FIELD_STRING );
+	m_iszPostSpawnKeyValues = inputdata.value.StringID();
+}
+
+void CEnvEntityMaker::InputSetPostSpawnOutputs( inputdata_t &inputdata )
+{
+	if ( !hl2ce::GetConfig().UseEnvEntityMakerPlus() )
+		return;
+
+	inputdata.value.Convert( FIELD_STRING );
+	m_iszPostSpawnOutputs = inputdata.value.StringID();
+}
+#endif

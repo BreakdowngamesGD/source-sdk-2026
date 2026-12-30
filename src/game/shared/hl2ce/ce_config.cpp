@@ -96,6 +96,12 @@ void CConfig::ResetToDefaults()
 
 	m_bMapbaseCompat          = false;
 	m_bPreserveVanillaGameplay = true;
+
+	// Mapbase Entity / Logic / Filter Suite toggles
+	m_bLogicSuiteExtended = true;
+	m_bFiltersExtended    = true;
+	m_bEnvEntityMakerPlus = true;
+	m_bRadarWaypoints     = true;
 }
 
 //-----------------------------------------------------------------------------
@@ -145,6 +151,11 @@ void CConfig::ApplyParsedKeyValues( KeyValues *pRoot )
 	m_bEpisodicFeatures        = GetBool( "Features", "episodic_features", m_bEpisodicFeatures );
 	m_bMapbaseCompat           = GetBool( "Features", "mapbase_compat", m_bMapbaseCompat );
 	m_bPreserveVanillaGameplay = GetBool( "Features", "preserve_vanilla_gameplay", m_bPreserveVanillaGameplay );
+
+	m_bLogicSuiteExtended = GetBool( "Features", "ce_logic_suite_extended", m_bLogicSuiteExtended );
+	m_bFiltersExtended    = GetBool( "Features", "ce_filters_extended", m_bFiltersExtended );
+	m_bEnvEntityMakerPlus = GetBool( "Features", "ce_env_entity_maker_plus", m_bEnvEntityMakerPlus );
+	m_bRadarWaypoints     = GetBool( "Features", "ce_radar_waypoints", m_bRadarWaypoints );
 }
 
 //-----------------------------------------------------------------------------
@@ -407,6 +418,10 @@ void CConfig::DumpToConsole() const
 	Msg( "  features.episodic         = %d\n", m_bEpisodicFeatures ? 1 : 0 );
 	Msg( "  features.mapbase_compat   = %d\n", m_bMapbaseCompat ? 1 : 0 );
 	Msg( "  features.preserve_vanilla = %d\n", m_bPreserveVanillaGameplay ? 1 : 0 );
+	Msg( "  features.logic_suite_ext  = %d\n", m_bLogicSuiteExtended ? 1 : 0 );
+	Msg( "  features.filters_extended = %d\n", m_bFiltersExtended ? 1 : 0 );
+	Msg( "  features.ent_maker_plus   = %d\n", m_bEnvEntityMakerPlus ? 1 : 0 );
+	Msg( "  features.radar_waypoints  = %d\n", m_bRadarWaypoints ? 1 : 0 );
 	Msg( "  save_abi                  = v%u, %u-bit, flags=0x%08X, hash=0x%08X\n",
 		abi.m_nABIVersion, abi.m_nPointerSize * 8u, abi.m_nFeatureFlags, abi.m_nConfigHash );
 }

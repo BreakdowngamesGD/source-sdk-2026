@@ -133,6 +133,12 @@ public:
 	bool UseMapbaseCompat() const { return m_bMapbaseCompat; }
 	bool PreserveVanillaGameplay() const { return m_bPreserveVanillaGameplay; }
 
+	// Mapbase Entity / Logic / Filter Suite toggles
+	bool UseLogicSuiteExtended() const { return m_bEnabled && m_bLogicSuiteExtended; }
+	bool UseFiltersExtended() const { return m_bEnabled && m_bFiltersExtended; }
+	bool UseEnvEntityMakerPlus() const { return m_bEnabled && m_bEnvEntityMakerPlus; }
+	bool UseRadarWaypoints() const { return m_bEnabled && m_bRadarWaypoints; }
+
 	// Generic KeyValues lookup helpers for downstream HL2:CE modules
 	bool GetBool( const char *pszSection, const char *pszKey, bool bDefault ) const;
 	int32 GetMode( const char *pszSection, const char *pszKey, int32 nDefault, int32 nMin = MODE_OFF, int32 nMax = MODE_EXTENDED ) const;
@@ -180,6 +186,11 @@ private:
 	bool m_bEpisodicFeatures;
 	bool m_bMapbaseCompat;
 	bool m_bPreserveVanillaGameplay;
+
+	bool m_bLogicSuiteExtended;
+	bool m_bFiltersExtended;
+	bool m_bEnvEntityMakerPlus;
+	bool m_bRadarWaypoints;
 };
 
 // Global config accessor

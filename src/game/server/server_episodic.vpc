@@ -56,6 +56,16 @@ $Project "Server (Episodic)"
 			$File	"$SRCDIR\game\shared\hl2ce\ce_config.cpp"
 			$File	"$SRCDIR\game\shared\hl2ce\ce_diagnostics.h"
 			$File	"$SRCDIR\game\shared\hl2ce\ce_diagnostics.cpp"
+
+			$Folder	"Entities"
+			{
+				$File	"hl2ce\entities\ce_logic_suite.cpp"
+				$File	"hl2ce\entities\ce_filters.cpp"
+				$File	"hl2ce\entities\ce_env_entity_maker_plus.h"
+				$File	"hl2ce\entities\ce_env_entity_maker_plus.cpp"
+				$File	"hl2ce\entities\ce_radar_waypoints.h"
+				$File	"hl2ce\entities\ce_radar_waypoints.cpp"
+			}
 		}
 
 		$Folder	"HL2 DLL"

@@ -9,6 +9,9 @@
 #include "entitylist.h"
 #include "ai_squad.h"
 #include "ai_basenpc.h"
+#ifdef HL2CE
+#include "ce_config.h"
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -80,12 +83,24 @@ void CBaseFilter::InputTestActivator( inputdata_t &inputdata )
 //
 //   Allows one to filter through mutiple filters
 // ###################################################################
+#ifdef HL2CE
+#define MAX_FILTERS 16
+enum filter_t
+{
+	FILTER_AND,
+	FILTER_OR,
+	FILTER_XOR,
+	FILTER_NAND,
+	FILTER_NOR,
+};
+#else
 #define MAX_FILTERS 5
 enum filter_t
 {
 	FILTER_AND,
 	FILTER_OR,
 };
+#endif
 
 class CFilterMultiple : public CBaseFilter
 {
@@ -117,6 +132,19 @@ BEGIN_DATADESC( CFilterMultiple )
 	DEFINE_KEYFIELD(m_iFilterName[2], FIELD_STRING, "Filter03"),
 	DEFINE_KEYFIELD(m_iFilterName[3], FIELD_STRING, "Filter04"),
 	DEFINE_KEYFIELD(m_iFilterName[4], FIELD_STRING, "Filter05"),
+#ifdef HL2CE
+	DEFINE_KEYFIELD(m_iFilterName[5], FIELD_STRING, "Filter06"),
+	DEFINE_KEYFIELD(m_iFilterName[6], FIELD_STRING, "Filter07"),
+	DEFINE_KEYFIELD(m_iFilterName[7], FIELD_STRING, "Filter08"),
+	DEFINE_KEYFIELD(m_iFilterName[8], FIELD_STRING, "Filter09"),
+	DEFINE_KEYFIELD(m_iFilterName[9], FIELD_STRING, "Filter10"),
+	DEFINE_KEYFIELD(m_iFilterName[10], FIELD_STRING, "Filter11"),
+	DEFINE_KEYFIELD(m_iFilterName[11], FIELD_STRING, "Filter12"),
+	DEFINE_KEYFIELD(m_iFilterName[12], FIELD_STRING, "Filter13"),
+	DEFINE_KEYFIELD(m_iFilterName[13], FIELD_STRING, "Filter14"),
+	DEFINE_KEYFIELD(m_iFilterName[14], FIELD_STRING, "Filter15"),
+	DEFINE_KEYFIELD(m_iFilterName[15], FIELD_STRING, "Filter16"),
+#endif
 	DEFINE_ARRAY( m_hFilter, FIELD_EHANDLE, MAX_FILTERS ),
 
 END_DATADESC()
@@ -134,7 +162,12 @@ void CFilterMultiple::Activate( void )
 	int nNextFilter = 0;
 
 	// Get handles to my filter entities
-	for ( int i = 0; i < MAX_FILTERS; i++ )
+#ifdef HL2CE
+	const int nMaxSlots = hl2ce::GetConfig().UseFiltersExtended() ? MAX_FILTERS : 5;
+#else
+	const int nMaxSlots = MAX_FILTERS;
+#endif
+	for ( int i = 0; i < nMaxSlots; i++ )
 	{
 		if ( m_iFilterName[i] != NULL_STRING )
 		{
@@ -145,6 +178,13 @@ void CFilterMultiple::Activate( void )
 				Warning("filter_multi: Tried to add entity (%s) which is not a filter entity!\n", STRING( m_iFilterName[i] ) );
 				continue;
 			}
+#ifdef HL2CE
+			else if ( pFilter == this )
+			{
+				Warning("filter_multi: Tried to add itself!\n");
+				continue;
+			}
+#endif
 
 			// Take this entity and increment out array pointer
 			m_hFilter[nNextFilter] = pFilter;
@@ -160,6 +200,31 @@ void CFilterMultiple::Activate( void )
 //-----------------------------------------------------------------------------
 bool CFilterMultiple::PassesFilterImpl( CBaseEntity *pCaller, CBaseEntity *pEntity )
 {
+#ifdef HL2CE
+	if ( hl2ce::GetConfig().UseFiltersExtended() && m_nFilterType >= FILTER_XOR )
+	{
+		int nPassed = 0;
+		int nTotal = 0;
+		for ( int i = 0; i < MAX_FILTERS; i++ )
+		{
+			if ( m_hFilter[i] != NULL )
+			{
+				CBaseFilter *pFilter = static_cast<CBaseFilter *>( m_hFilter[i].Get() );
+				++nTotal;
+				if ( pFilter->PassesFilter( pCaller, pEntity ) )
+				{
+					++nPassed;
+				}
+			}
+		}
+		if ( m_nFilterType == FILTER_XOR )
+			return ( nPassed == 1 );
+		if ( m_nFilterType == FILTER_NAND )
+			return ( nTotal == 0 ) ? false : ( nPassed < nTotal );
+		if ( m_nFilterType == FILTER_NOR )
+			return ( nPassed == 0 );
+	}
+#endif
 	// Test against each filter
 	if (m_nFilterType == FILTER_AND)
 	{
@@ -200,6 +265,31 @@ bool CFilterMultiple::PassesFilterImpl( CBaseEntity *pCaller, CBaseEntity *pEnti
 //-----------------------------------------------------------------------------
 bool CFilterMultiple::PassesDamageFilterImpl(const CTakeDamageInfo &info)
 {
+#ifdef HL2CE
+	if ( hl2ce::GetConfig().UseFiltersExtended() && m_nFilterType >= FILTER_XOR )
+	{
+		int nPassed = 0;
+		int nTotal = 0;
+		for ( int i = 0; i < MAX_FILTERS; i++ )
+		{
+			if ( m_hFilter[i] != NULL )
+			{
+				CBaseFilter *pFilter = static_cast<CBaseFilter *>( m_hFilter[i].Get() );
+				++nTotal;
+				if ( pFilter->PassesDamageFilter( info ) )
+				{
+					++nPassed;
+				}
+			}
+		}
+		if ( m_nFilterType == FILTER_XOR )
+			return ( nPassed == 1 );
+		if ( m_nFilterType == FILTER_NAND )
+			return ( nTotal == 0 ) ? false : ( nPassed < nTotal );
+		if ( m_nFilterType == FILTER_NOR )
+			return ( nPassed == 0 );
+	}
+#endif
 	// Test against each filter
 	if (m_nFilterType == FILTER_AND)
 	{
@@ -372,10 +462,32 @@ protected:
 
 	bool PassesDamageFilterImpl(const CTakeDamageInfo &info)
 	{
+#ifdef HL2CE
+		if ( hl2ce::GetConfig().UseFiltersExtended() )
+		{
+			if ( m_iFilterType == 1 )
+				return ( info.GetDamageType() & m_iDamageType ) != 0;
+			if ( m_iFilterType == 2 )
+				return ( info.GetDamageType() & m_iDamageType ) == m_iDamageType;
+		}
+#endif
 	 	return info.GetDamageType() == m_iDamageType;
 	}
 
+#ifdef HL2CE
+	void InputSetDamageType( inputdata_t &inputdata )
+	{
+		if ( hl2ce::GetConfig().UseFiltersExtended() )
+		{
+			m_iDamageType = inputdata.value.Int();
+		}
+	}
+#endif
+
 	int m_iDamageType;
+#ifdef HL2CE
+	int m_iFilterType;
+#endif
 };
 
 LINK_ENTITY_TO_CLASS( filter_damage_type, FilterDamageType );
@@ -384,6 +496,10 @@ BEGIN_DATADESC( FilterDamageType )
 
 	// Keyfields
 	DEFINE_KEYFIELD( m_iDamageType,	FIELD_INTEGER,	"damagetype" ),
+#ifdef HL2CE
+	DEFINE_KEYFIELD( m_iFilterType,	FIELD_INTEGER,	"FilterType" ),
+	DEFINE_INPUTFUNC( FIELD_INTEGER, "SetDamageType", InputSetDamageType ),
+#endif
 
 END_DATADESC()
 
@@ -404,6 +520,16 @@ public:
 
 	virtual bool PassesFilterImpl( CBaseEntity *pCaller, CBaseEntity *pEntity );
 	virtual bool PassesDamageFilterImpl( const CTakeDamageInfo &info );
+#ifdef HL2CE
+	void InputSetField( inputdata_t &inputdata )
+	{
+		if ( hl2ce::GetConfig().UseFiltersExtended() )
+		{
+			inputdata.value.Convert( FIELD_STRING );
+			m_iszEnemyName = inputdata.value.StringID();
+		}
+	}
+#endif
 
 private:
 
@@ -627,5 +753,9 @@ BEGIN_DATADESC( CFilterEnemy )
 	DEFINE_KEYFIELD( m_flOuterRadius, FIELD_FLOAT, "filter_outer_radius" ),
 	DEFINE_KEYFIELD( m_nMaxSquadmatesPerEnemy, FIELD_INTEGER, "filter_max_per_enemy" ),
 	DEFINE_FIELD( m_iszPlayerName, FIELD_STRING ),
+#ifdef HL2CE
+	DEFINE_INPUTFUNC( FIELD_STRING, "SetField", InputSetField ),
+	DEFINE_INPUTFUNC( FIELD_STRING, "SetEnemyName", InputSetField ),
+#endif
 
 END_DATADESC()
