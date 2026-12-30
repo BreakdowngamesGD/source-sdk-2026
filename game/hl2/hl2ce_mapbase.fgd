@@ -404,3 +404,296 @@
 	MinArmor(integer) : "HL2:CE Min Armor" : -1 : "Minimum actor armor (-1 = ignore)."
 	MaxArmor(integer) : "HL2:CE Max Armor" : -1 : "Maximum actor armor (-1 = ignore)."
 ]
+
+//-----------------------------------------------------------------------------
+// Remaining Standalone Mapbase Entities (ce_mapbase_extras_enabled)
+//-----------------------------------------------------------------------------
+@PointClass base(Targetname) = logic_skill : "Fires OnEasy / OnNormal / OnHard based on current skill level."
+[
+	input Test(void) : "Evaluate current skill level."
+	output OnEasy(void) : "Fired on Easy."
+	output OnNormal(void) : "Fired on Normal."
+	output OnHard(void) : "Fired on Hard."
+	output OutSkill(integer) : "Outputs numeric skill level."
+]
+
+@PointClass base(Targetname) = logic_substring : "Extracts a substring from SourceString."
+[
+	SourceString(string) : "Source String" : ""
+	StartIndex(integer) : "Start Index" : 0
+	Length(integer) : "Length (-1 = to end)" : -1
+	input SetSourceString(string) : "Set source string."
+	input SetStartIndex(integer) : "Set start index."
+	input SetLength(integer) : "Set length."
+	input GetSubstring(void) : "Extract and output substring."
+	output OutValue(string) : "Extracted substring."
+]
+
+@PointClass base(Targetname) = logic_register_activator : "Stores an activator handle and re-fires outputs with it."
+[
+	input Register(void) : "Register current !activator."
+	input FireRegisteredAsActivator(void) : "Fire OnFired / OutActivator."
+	input Clear(void) : "Clear stored activator."
+	output OnRegistered(void) : "Fired when registered."
+	output OnFired(void) : "Fired with stored activator."
+	output OutActivator(ehandle) : "Outputs stored activator handle."
+]
+
+@PointClass base(Targetname) = logic_random_outputs : "Fires random wired OnTrigger1..16 outputs."
+[
+	MinOutputs(integer) : "Min Outputs" : 1
+	MaxOutputs(integer) : "Max Outputs" : 1
+	input Trigger(void) : "Pick and fire random outputs."
+	output OnTrigger1(void) : ""
+	output OnTrigger2(void) : ""
+	output OnTrigger3(void) : ""
+	output OnTrigger4(void) : ""
+	output OnTrigger5(void) : ""
+	output OnTrigger6(void) : ""
+	output OnTrigger7(void) : ""
+	output OnTrigger8(void) : ""
+]
+
+@PointClass base(Targetname) = logic_sequence : "Steps sequentially through OnStep1..16."
+[
+	MaxSteps(integer) : "Max Steps" : 16
+	Loop(choices) : "Loop" : 0 = [ 0 : "No" 1 : "Yes" ]
+	input Step(void) : "Advance sequence."
+	input Reset(void) : "Reset to step 0."
+	output OutStep(integer) : "Current step."
+	output OnFinished(void) : "Fired on final step."
+]
+
+@PointClass base(Targetname) = logic_relay_queue : "FIFO queued relay with configurable dispatch delay."
+[
+	DispatchDelay(float) : "Dispatch Delay" : "0.5"
+	StartDisabled(choices) : "Start Disabled" : 0 = [ 0 : "No" 1 : "Yes" ]
+	input Trigger(void) : "Enqueue trigger."
+	input Enqueue(void) : "Enqueue trigger."
+	input Clear(void) : "Clear queue."
+	input Enable(void) : "Enable."
+	input Disable(void) : "Disable."
+	output OnTrigger(void) : "Fired per dequeued trigger."
+	output OnQueueEmpty(void) : "Fired when queue empties."
+]
+
+@PointClass base(Targetname) = logic_convar : "Reads a ConVar value into I/O outputs."
+[
+	convar(string) : "ConVar Name" : ""
+	input SetConvar(string) : "Change target ConVar."
+	input GetValue(void) : "Query ConVar."
+	output OutValue(string) : "String value."
+	output OutFloat(float) : "Float value."
+	output OutInt(integer) : "Int value."
+	output OnTrue(void) : "Fired if non-zero."
+	output OnFalse(void) : "Fired if zero."
+]
+
+@PointClass base(Targetname) = logic_console : "Executes server console commands."
+[
+	input Command(string) : "Execute console command."
+]
+
+@PointClass base(Targetname) = logic_entity_position : "Queries target entity origin, angles, velocity, and forward vector."
+[
+	target(target_destination) : "Target Entity" : ""
+	input GetPosition(void) : "Query target entity."
+	output OutOrigin(vector) : "World origin."
+	output OutAngles(vector) : "World angles."
+	output OutVelocity(vector) : "Velocity."
+	output OutForward(vector) : "Forward unit vector."
+]
+
+@PointClass base(Targetname) = logic_playerinfo : "Queries local player health, armor, speed, posture, vehicle, and weapon."
+[
+	input Query(void) : "Query player state."
+	output OutHealth(integer) : "Player health."
+	output OutArmor(integer) : "Player armor."
+	output OutSpeed(float) : "Player speed."
+	output OutCrouched(integer) : "1 if crouched."
+	output OutInVehicle(integer) : "1 if in vehicle."
+	output OutActiveWeapon(string) : "Active weapon classname."
+]
+
+@PointClass base(Targetname) = logic_keyfield : "Reads/writes datamap keyfields on a target entity."
+[
+	target(target_destination) : "Target Entity" : ""
+	keyname(string) : "Key Name" : ""
+	input SetKey(string) : "Change key name."
+	input GetValue(void) : "Read keyfield."
+	input SetValue(string) : "Write keyfield."
+	output OutValue(string) : "Read value."
+	output OnFailed(void) : "Fired on failure."
+]
+
+@PointClass base(logic_keyfield) = logic_datadesc_accessor : "Alias for logic_keyfield." []
+@PointClass base(Targetname) = logic_modelinfo : "Queries target entity model, skin, bodygroup, and sequence."
+[
+	target(target_destination) : "Target Entity" : ""
+	input Query(void) : "Query model info."
+	output OutModel(string) : "Model path."
+	output OutSkin(integer) : "Skin index."
+	output OutBody(integer) : "Bodygroup mask."
+	output OutSequence(integer) : "Active sequence."
+]
+
+@PointClass base(Targetname) = logic_context_accessor : "Reads response context values from a target entity."
+[
+	target(target_destination) : "Target Entity" : ""
+	context(string) : "Context Name" : ""
+	input SetContext(string) : "Change context name."
+	input ReadContext(void) : "Read context value."
+	output OutValue(string) : "Context value."
+	output OnMissing(void) : "Fired if context not found."
+]
+
+@PointClass base(Targetname) = logic_externaldata : "Reads a key from an external KeyValues file in GAME path."
+[
+	filename(string) : "File Path" : ""
+	keyname(string) : "Default Key" : ""
+	input ReadKey(string) : "Read key."
+	output OutValue(string) : "Key value."
+	output OnFailed(void) : "Fired if file or key missing."
+]
+
+@PointClass base(Targetname) = game_globalvars : "Queries gpGlobals curtime, frametime, mapname, and maxClients."
+[
+	input Query(void) : "Query globals."
+	output OutCurTime(float) : ""
+	output OutFrameTime(float) : ""
+	output OutMapName(string) : ""
+	output OutMaxClients(integer) : ""
+]
+
+@PointClass base(Targetname) = func_null : "Self-removing placeholder entity." []
+@PointClass base(Targetname) = math_bits : "Bitwise integer math entity."
+[
+	InitialValue(integer) : "Initial Value" : 0
+	input And(integer) : ""
+	input Or(integer) : ""
+	input Xor(integer) : ""
+	input Not(void) : ""
+	input SetValue(integer) : ""
+	output OutValue(integer) : ""
+]
+@PointClass base(Targetname) = math_clamp : "Clamps input float between min and max."
+[
+	min(float) : "Min" : "0"
+	max(float) : "Max" : "1"
+	input InValue(float) : ""
+	output OutValue(float) : ""
+]
+@PointClass base(Targetname) = math_mod : "Computes floating-point modulo."
+[
+	divisor(float) : "Divisor" : "1"
+	input SetDivisor(float) : ""
+	input InValue(float) : ""
+	output OutValue(float) : ""
+]
+@PointClass base(Targetname) = math_vector : "Vector arithmetic entity."
+[
+	InitialVector(vector) : "Initial Vector" : "0 0 0"
+	input SetVector(vector) : ""
+	input Add(vector) : ""
+	input Subtract(vector) : ""
+	input Scale(float) : ""
+	input Normalize(void) : ""
+	input Dot(vector) : ""
+	input Length(void) : ""
+	output OutVector(vector) : ""
+	output OutFloat(float) : ""
+]
+@PointClass base(Targetname) = math_generate : "Generates a random float/int in [min, max]."
+[
+	min(float) : "Min" : "0"
+	max(float) : "Max" : "1"
+	input Generate(void) : ""
+	output OutValue(float) : ""
+	output OutIntValue(integer) : ""
+]
+@PointClass base(Targetname) = math_counter_advanced : "Extended math counter with multiply/divide/fraction."
+[
+	startvalue(float) : "Start Value" : "0"
+	min(float) : "Min" : "0"
+	max(float) : "Max" : "100"
+	input Add(float) : ""
+	input Subtract(float) : ""
+	input Multiply(float) : ""
+	input Divide(float) : ""
+	input SetValue(float) : ""
+	output OutValue(float) : ""
+	output OutFraction(float) : ""
+]
+@PointClass base(Targetname) = math_lightpattern : "Evaluates Source lightstyle string pattern into 0..1 float."
+[
+	pattern(string) : "Light Pattern (a-z)" : "m"
+	rate(float) : "Rate (Hz)" : "10"
+	StartEnabled(choices) : "Start Enabled" : 0 = [ 0 : "No" 1 : "Yes" ]
+	input Enable(void) : ""
+	input Disable(void) : ""
+	output OutValue(float) : ""
+]
+
+@FilterClass base(HL2CE_BaseFilter) = filter_activator_classify : "Filters by entity Class_T classification."
+[
+	filterclass(integer) : "Class_T Enum Value" : 0
+]
+@FilterClass base(HL2CE_BaseFilter) = filter_activator_context : "Filters by entity response context."
+[
+	ResponseContext(string) : "Context Name" : ""
+	ContextValue(string) : "Context Value (optional)" : ""
+]
+@FilterClass base(HL2CE_BaseFilter) = filter_activator_squad : "Filters by NPC squad name."
+[
+	filtersquad(string) : "Squad Name" : ""
+]
+@FilterClass base(HL2CE_BaseFilter) = filter_activator_hintgroup : "Filters by NPC hint group."
+[
+	filterhintgroup(string) : "Hint Group" : ""
+]
+@FilterClass base(HL2CE_BaseFilter) = filter_activator_relationship : "Filters by NPC disposition."
+[
+	target(target_destination) : "Subject Entity" : ""
+	disposition(integer) : "Disposition (1=Hate,2=Fear,3=Like,4=Neutral)" : 1
+	reciprocal(choices) : "Reciprocal" : 0 = [ 0 : "No" 1 : "Yes" ]
+]
+@FilterClass base(HL2CE_BaseFilter) = filter_activator_involume : "Filters entities inside a named brush volume."
+[
+	volume(target_destination) : "Volume Entity" : ""
+]
+@FilterClass base(HL2CE_BaseFilter) = filter_activator_surfacedata : "Filters entities standing on a surfaceprop."
+[
+	surfaceprop(string) : "Surfaceprop Name" : ""
+]
+@FilterClass base(HL2CE_BaseFilter) = filter_activator_criteria : "Filters by response criteria key/value."
+[
+	criteriakey(string) : "Criteria Key" : ""
+	criteriavalue(string) : "Criteria Value" : ""
+]
+@FilterClass base(HL2CE_BaseFilter) = filter_redirect_inflictor : "Redirects damage filter test to inflictor." [ filtername(filterclass) : "Target Filter" : "" ]
+@FilterClass base(HL2CE_BaseFilter) = filter_redirect_weapon : "Redirects filter test to active weapon." [ filtername(filterclass) : "Target Filter" : "" ]
+@FilterClass base(HL2CE_BaseFilter) = filter_redirect_owner : "Redirects filter test to owner entity." [ filtername(filterclass) : "Target Filter" : "" ]
+@FilterClass base(HL2CE_BaseFilter) = filter_script : "Evaluates a Squirrel VScript function returning bool."
+[
+	ScriptFunction(string) : "Squirrel Function" : ""
+]
+
+@PointClass base(Targetname) = point_copy_size : "Copies OBB size from source to target." [ source(target_destination) : "Source" : "" target(target_destination) : "Target" : "" input CopySize(void) : "" ]
+@PointClass base(Targetname) = point_entity_replace : "Replaces target entity with ReplacementClass." [ target(target_destination) : "Target" : "" ReplacementClass(string) : "Replacement Class" : "" input Replace(void) : "" output OutNewEntity(ehandle) : "" ]
+@PointClass base(Targetname) = point_radiation_source : "Emits periodic radial radiation damage." [ radius(float) : "Radius" : "256" damage(float) : "Damage" : "5" interval(float) : "Interval" : "0.5" StartDisabled(choices) : "Start Disabled" : 0 = [ 0 : "No" 1 : "Yes" ] input Enable(void) : "" input Disable(void) : "" ]
+@PointClass base(Targetname) = point_ragdollboogie : "Triggers ragdoll convulsion on target." [ target(target_destination) : "Target" : "" magnitude(float) : "Magnitude" : "100" duration(float) : "Duration" : "3" input Start(void) : "" ]
+@PointClass base(Targetname) = point_damageinfo : "Inflicts custom CTakeDamageInfo on target." [ target(target_destination) : "Target" : "" damage(float) : "Damage" : "10" damagetype(integer) : "Damage Type" : 0 attacker(target_destination) : "Attacker" : "" input Inflict(void) : "" ]
+@PointClass base(Targetname, Angles) = point_projectile : "Spawns and launches a projectile entity." [ ProjectileClass(string) : "Projectile Class" : "" Speed(float) : "Speed" : "1000" input Launch(void) : "" output OutProjectile(ehandle) : "" ]
+@PointClass base(Targetname) = point_event : "Fires an IGameEvent by name." [ EventName(string) : "Event Name" : "" input FireEvent(void) : "" ]
+@PointClass base(Targetname) = point_advanced_finder : "Finds nearest matching entity with optional LOS check." [ ClassFilter(string) : "Class Filter" : "" radius(float) : "Radius" : "512" RequireLOS(choices) : "Require LOS" : 0 = [ 0 : "No" 1 : "Yes" ] input FindEntity(void) : "" output OutFoundEntity(ehandle) : "" output OnNotFound(void) : "" ]
+@PointClass base(Targetname) = env_closecaption : "Emits a CloseCaption usermessage token." [ TokenName(string) : "Token" : "" Duration(float) : "Duration" : "3" FromPlayer(choices) : "From Player" : 0 = [ 0 : "No" 1 : "Yes" ] input Emit(void) : "" ]
+@SolidClass base(Targetname) = trigger_fall : "Trigger firing OnFall when touched." [ output OnFall(void) : "" ]
+@SolidClass base(Targetname) = trigger_world : "World trigger volume." []
+@PointClass base(Targetname) = game_timer : "Countdown timer entity." [ Duration(float) : "Duration" : "10" input Start(void) : "" input Pause(void) : "" input Resume(void) : "" input Reset(void) : "" input AddTime(float) : "" output OutTimeRemaining(float) : "" output OnFinished(void) : "" ]
+@PointClass base(Targetname) = mapbase_game_logger : "Logs formatted messages to console." [ input Log(string) : "" ]
+@PointClass base(Targetname) = scripted_sound : "Plays a soundscript and fires OnSoundFinished." [ soundname(sound) : "Sound Name" : "" input Play(void) : "" input Stop(void) : "" output OnSoundFinished(void) : "" ]
+@PointClass base(Targetname) = ai_monitor : "Monitors an NPC's state changes." [ target(target_destination) : "Target NPC" : "" StartDisabled(choices) : "Start Disabled" : 0 = [ 0 : "No" 1 : "Yes" ] input Enable(void) : "" input Disable(void) : "" output OutState(integer) : "" ]
+@PointClass base(Targetname) = ai_relationship_classify : "Applies default relationship between two Class_T values." [ subject(integer) : "Subject Class_T" : 0 target(integer) : "Target Class_T" : 0 disposition(integer) : "Disposition" : 4 rank(integer) : "Priority" : 0 input ApplyRelationship(void) : "" ]
+@PointClass base(Targetname) = prop_flare : "Ignitable flare entity." [ BurnTime(float) : "Burn Time" : "30" input Ignite(void) : "" output OnIgnite(void) : "" ]
+@PointClass base(Targetname) = item_battery_custom : "Customizable suit battery pickup." [ ChargeAmount(integer) : "Charge Amount" : 15 ]
+@PointClass base(Targetname) = item_healthkit_custom : "Customizable healthkit pickup." [ HealAmount(integer) : "Heal Amount" : 25 ]

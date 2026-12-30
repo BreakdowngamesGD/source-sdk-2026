@@ -122,6 +122,9 @@ void CConfig::ResetToDefaults()
 	m_nAICombineTacticsMode  = MODE_STANDARD; // 1 = Mapbase
 	m_nAIRebelCommandsMode   = MODE_STANDARD; // 1 = Mapbase
 	m_bNPCCustomLoadouts     = true;
+
+	// Mapbase Remaining Standalone Entities & Extras
+	m_bMapbaseExtrasEnabled  = true;
 }
 
 //-----------------------------------------------------------------------------
@@ -189,6 +192,8 @@ void CConfig::ApplyParsedKeyValues( KeyValues *pRoot )
 	m_nAICombineTacticsMode  = GetMode( "Features", "ce_ai_combine_tactics", m_nAICombineTacticsMode, MODE_OFF, MODE_STANDARD );
 	m_nAIRebelCommandsMode   = GetMode( "Features", "ce_ai_rebel_commands", m_nAIRebelCommandsMode, MODE_OFF, MODE_STANDARD );
 	m_bNPCCustomLoadouts     = GetBool( "Features", "ce_npc_custom_loadouts", m_bNPCCustomLoadouts );
+
+	m_bMapbaseExtrasEnabled  = GetBool( "Features", "ce_mapbase_extras_enabled", m_bMapbaseExtrasEnabled );
 }
 
 //-----------------------------------------------------------------------------
@@ -468,6 +473,7 @@ void CConfig::DumpToConsole() const
 	Msg( "  features.ai_combine       = %d\n", m_nAICombineTacticsMode );
 	Msg( "  features.ai_rebel_cmds    = %d\n", m_nAIRebelCommandsMode );
 	Msg( "  features.npc_loadouts     = %d\n", m_bNPCCustomLoadouts ? 1 : 0 );
+	Msg( "  features.mapbase_extras   = %d\n", m_bMapbaseExtrasEnabled ? 1 : 0 );
 	Msg( "  save_abi                  = v%u, %u-bit, flags=0x%08X, hash=0x%08X\n",
 		abi.m_nABIVersion, abi.m_nPointerSize * 8u, abi.m_nFeatureFlags, abi.m_nConfigHash );
 }

@@ -165,6 +165,9 @@ public:
 	int32 GetAIRebelCommandsMode() const { return m_bEnabled ? m_nAIRebelCommandsMode : MODE_OFF; }   // 0 = Stock, 1 = Mapbase
 	bool UseNPCCustomLoadouts() const { return m_bEnabled && m_bNPCCustomLoadouts; }
 
+	// Mapbase Remaining Standalone Entities & Extras toggle
+	bool UseMapbaseExtras() const { return m_bEnabled && m_bMapbaseExtrasEnabled; }
+
 	// Generic KeyValues lookup helpers for downstream HL2:CE modules
 	bool GetBool( const char *pszSection, const char *pszKey, bool bDefault ) const;
 	int32 GetMode( const char *pszSection, const char *pszKey, int32 nDefault, int32 nMin = MODE_OFF, int32 nMax = MODE_EXTENDED ) const;
@@ -230,6 +233,8 @@ private:
 	int32 m_nAICombineTacticsMode;
 	int32 m_nAIRebelCommandsMode;
 	bool  m_bNPCCustomLoadouts;
+
+	bool  m_bMapbaseExtrasEnabled;
 };
 
 // Global config accessor

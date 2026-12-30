@@ -75,6 +75,9 @@ $Project "Server (HL2)"
 				$File	"hl2ce\entities\ce_env_entity_maker_plus.cpp"
 				$File	"hl2ce\entities\ce_radar_waypoints.h"
 				$File	"hl2ce\entities\ce_radar_waypoints.cpp"
+				$File	"hl2ce\entities\ce_mapbase_logic_extras.cpp"
+				$File	"hl2ce\entities\ce_mapbase_filters_extras.cpp"
+				$File	"hl2ce\entities\ce_mapbase_point_trigger_extras.cpp"
 			}
 
 			$Folder	"AI"
