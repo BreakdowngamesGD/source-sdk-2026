@@ -45,6 +45,8 @@ $Project "Client (Episodic)"
 				$File	"$SRCDIR\game\shared\hl2ce\vscript\ce_vscript_safe.cpp"
 				$File	"$SRCDIR\game\shared\hl2ce\vscript\ce_script_hook.cpp"
 			}
+
+			$File	"hl2ce\ce_mapbase_abi_client.cpp"
 		}
 
 		$Folder	"HL2 DLL"

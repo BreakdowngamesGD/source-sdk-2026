@@ -697,3 +697,55 @@
 @PointClass base(Targetname) = prop_flare : "Ignitable flare entity." [ BurnTime(float) : "Burn Time" : "30" input Ignite(void) : "" output OnIgnite(void) : "" ]
 @PointClass base(Targetname) = item_battery_custom : "Customizable suit battery pickup." [ ChargeAmount(integer) : "Charge Amount" : 15 ]
 @PointClass base(Targetname) = item_healthkit_custom : "Customizable healthkit pickup." [ HealAmount(integer) : "Heal Amount" : 25 ]
+
+//-----------------------------------------------------------------------------
+// ABI-Gated Mapbase Entities (Requires HL2CE_SAVE_ABI_EXTENDED=1)
+//-----------------------------------------------------------------------------
+@PointClass base(Targetname) = env_dof_controller : "Networked Depth-of-Field controller (HL2CE_SAVE_ABI_EXTENDED=1)."
+[
+	enabled(choices) : "Enabled" : 0 = [ 0 : "No" 1 : "Yes" ]
+	near_blur(float) : "Near Blur Depth" : "50"
+	near_focus(float) : "Near Focus Depth" : "100"
+	far_focus(float) : "Far Focus Depth" : "250"
+	far_blur(float) : "Far Blur Depth" : "1000"
+	input Enable(void) : ""
+	input Disable(void) : ""
+]
+@PointClass base(Targetname, Angles) = env_global_light : "Networked global projected sun light (HL2CE_SAVE_ABI_EXTENDED=1)."
+[
+	enabled(choices) : "Enabled" : 1 = [ 0 : "No" 1 : "Yes" ]
+	distance(float) : "Sun Distance" : "10000"
+	fov(float) : "FOV" : "5"
+	input TurnOn(void) : ""
+	input TurnOff(void) : ""
+]
+@PointClass base(Targetname) = postprocess_controller : "Networked post-process controller (HL2CE_SAVE_ABI_EXTENDED=1)."
+[
+	master(choices) : "Master" : 0 = [ 0 : "No" 1 : "Yes" ]
+	localcontraststrength(float) : "Local Contrast" : "0"
+	vignettestart(float) : "Vignette Start" : "0.8"
+	vignetteend(float) : "Vignette End" : "1.1"
+	grainstrength(float) : "Grain Strength" : "0"
+	input TurnOn(void) : ""
+	input TurnOff(void) : ""
+]
+@PointClass base(Targetname) = point_glow : "Networked entity glow controller (HL2CE_SAVE_ABI_EXTENDED=1)."
+[
+	target(target_destination) : "Target Entity" : ""
+	StartEnabled(choices) : "Start Enabled" : 1 = [ 0 : "No" 1 : "Yes" ]
+	input Enable(void) : ""
+	input Disable(void) : ""
+]
+@PointClass base(Targetname) = vgui_text_display : "Networked world VGUI text display (HL2CE_SAVE_ABI_EXTENDED=1)."
+[
+	StartEnabled(choices) : "Start Enabled" : 1 = [ 0 : "No" 1 : "Yes" ]
+	input SetText(string) : ""
+	input Enable(void) : ""
+	input Disable(void) : ""
+]
+@SolidClass base(Targetname) = fog_volume : "Fog/PostProcess override volume." [ FogName(target_destination) : "Fog Controller" : "" PostProcessName(target_destination) : "PostProcess Controller" : "" ColorCorrectionName(target_destination) : "Color Correction" : "" ]
+@SolidClass base(Targetname) = trigger_tonemap : "Tonemap controller trigger." [ TonemapName(target_destination) : "Tonemap Controller" : "" ]
+@SolidClass base(Targetname) = func_clip_client : "Client-side brush clip." []
+@PointClass base(Targetname) = env_instructor_hint : "Server-driven instructor hint." [ hint_caption(string) : "Caption" : "" hint_binding(string) : "Binding" : "" input ShowHint(void) : "" input EndHint(void) : "" ]
+@PointClass base(Targetname) = prop_interactable : "Interactable dynamic prop firing OnPlayerUse." [ output OnPlayerUse(void) : "" ]
+@PointClass base(Targetname) = logic_measure_direction : "Measures normalized direction vector between two entities." [ MeasureTarget(target_destination) : "Target" : "" MeasureReference(target_destination) : "Reference" : "" input Measure(void) : "" output OutDirection(vector) : "" ]
