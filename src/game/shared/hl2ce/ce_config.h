@@ -14,6 +14,15 @@
 #include "tier0/platform.h"
 #include "ce_backend.h"
 
+//-----------------------------------------------------------------------------
+// Extended .sav ABI compile-time guard:
+//   0 = Stock Valve .sav datamap layout (default; preserves stock save compat)
+//   1 = Extended HL2:CE fields serialized in CAI_BaseNPC / CNPC_PlayerCompanion
+//-----------------------------------------------------------------------------
+#ifndef HL2CE_SAVE_ABI_EXTENDED
+#define HL2CE_SAVE_ABI_EXTENDED 0
+#endif
+
 class KeyValues;
 
 #if defined( GAME_DLL ) && defined( USES_SAVERESTORE )
@@ -70,6 +79,7 @@ enum ESaveFeatureFlags : uint32
 	SAVE_FLAG_AI_IMPROVEMENTS   = ( 1u << 3 ),
 	SAVE_FLAG_ENTITY_IO_EXT     = ( 1u << 4 ),
 	SAVE_FLAG_PHYS_ADAPTER      = ( 1u << 5 ),
+	SAVE_FLAG_ABI_EXTENDED      = ( 1u << 6 ),
 };
 
 //-----------------------------------------------------------------------------
@@ -150,6 +160,11 @@ public:
 	bool UseVScriptSafeWrappers() const { return m_bEnabled && m_bVScriptSafeWrappers; }
 	bool UseScriptHook() const { return m_bEnabled && m_bScriptHookEnabled; }
 
+	// Mapbase AI, Rebel Squad, & Custom NPC Loadout toggles
+	int32 GetAICombineTacticsMode() const { return m_bEnabled ? m_nAICombineTacticsMode : MODE_OFF; } // 0 = Stock, 1 = Mapbase
+	int32 GetAIRebelCommandsMode() const { return m_bEnabled ? m_nAIRebelCommandsMode : MODE_OFF; }   // 0 = Stock, 1 = Mapbase
+	bool UseNPCCustomLoadouts() const { return m_bEnabled && m_bNPCCustomLoadouts; }
+
 	// Generic KeyValues lookup helpers for downstream HL2:CE modules
 	bool GetBool( const char *pszSection, const char *pszKey, bool bDefault ) const;
 	int32 GetMode( const char *pszSection, const char *pszKey, int32 nDefault, int32 nMin = MODE_OFF, int32 nMax = MODE_EXTENDED ) const;
@@ -211,6 +226,10 @@ private:
 
 	bool  m_bVScriptSafeWrappers;
 	bool  m_bScriptHookEnabled;
+
+	int32 m_nAICombineTacticsMode;
+	int32 m_nAIRebelCommandsMode;
+	bool  m_bNPCCustomLoadouts;
 };
 
 // Global config accessor

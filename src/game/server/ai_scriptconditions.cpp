@@ -13,6 +13,13 @@
 #include "ai_basenpc.h"
 #include "ai_scriptconditions.h"
 #include "saverestore_utlvector.h"
+#ifdef HL2CE
+#include "ce_config.h"
+#include "hl2ce/ai/ce_ai_tactics.h"
+#include "ai_squad.h"
+#include "basecombatweapon.h"
+#include "player.h"
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -104,6 +111,18 @@ BEGIN_DATADESC( CAI_ScriptConditions )
 
 	DEFINE_KEYFIELD(m_fActorInVehicle,				FIELD_INTEGER,	 "ActorInVehicle" ),
 	DEFINE_KEYFIELD(m_fPlayerInVehicle,				FIELD_INTEGER,	 "PlayerInVehicle" ),
+#ifdef HL2CE
+	DEFINE_KEYFIELD( m_flMinHealthRatio,        FIELD_FLOAT,   "MinHealthRatio" ),
+	DEFINE_KEYFIELD( m_flMaxHealthRatio,        FIELD_FLOAT,   "MaxHealthRatio" ),
+	DEFINE_KEYFIELD( m_iszRequiredWeaponClass,  FIELD_STRING,  "RequiredWeaponClass" ),
+	DEFINE_KEYFIELD( m_nMinSquadCount,          FIELD_INTEGER, "MinSquadCount" ),
+	DEFINE_KEYFIELD( m_nMaxSquadCount,          FIELD_INTEGER, "MaxSquadCount" ),
+	DEFINE_KEYFIELD( m_flActorTargetFOV,        FIELD_FLOAT,   "ActorTargetFOV" ),
+	DEFINE_KEYFIELD( m_bActorTargetFOVTrueCone, FIELD_BOOLEAN, "ActorTargetFOVTrueCone" ),
+	DEFINE_KEYFIELD( m_nRequiredAlertState,     FIELD_INTEGER, "AlertState" ),
+	DEFINE_KEYFIELD( m_nMinArmor,               FIELD_INTEGER, "MinArmor" ),
+	DEFINE_KEYFIELD( m_nMaxArmor,               FIELD_INTEGER, "MaxArmor" ),
+#endif
 
 	DEFINE_UTLVECTOR( m_ElementList,				FIELD_EMBEDDED ),
 	DEFINE_FIELD( m_bLeaveAsleep,					FIELD_BOOLEAN ),
@@ -144,6 +163,14 @@ CAI_ScriptConditions::EvaluatorInfo_t CAI_ScriptConditions::gm_Evaluators[] =
 		EVALUATOR( ActorInPVS ),
 		EVALUATOR( PlayerInVehicle ),
 		EVALUATOR( ActorInVehicle ),
+#endif
+#ifdef HL2CE
+		EVALUATOR( HealthRatio ),
+		EVALUATOR( WeaponClass ),
+		EVALUATOR( SquadCount ),
+		EVALUATOR( ActorTargetLook ),
+		EVALUATOR( AlertState ),
+		EVALUATOR( Armor ),
 #endif
 
 };
@@ -423,6 +450,102 @@ bool CAI_ScriptConditions::EvalActorInVehicle( const EvalArgs_t &args )
 	// Desired states must match
 	return pBCC->IsInAVehicle() == ( m_fActorInVehicle == TRS_TRUE );
 }
+
+#ifdef HL2CE
+bool CAI_ScriptConditions::EvalHealthRatio( const EvalArgs_t &args )
+{
+	if ( !hl2ce::GetConfig().UseLogicSuiteExtended() )
+		return true;
+	if ( m_flMinHealthRatio < 0.0f && m_flMaxHealthRatio < 0.0f )
+		return true;
+	if ( !args.pActor )
+		return false;
+
+	const float flMaxHP = static_cast<float>( MAX( args.pActor->GetMaxHealth(), 1 ) );
+	const float flRatio = static_cast<float>( args.pActor->GetHealth() ) / flMaxHP;
+	if ( m_flMinHealthRatio >= 0.0f && flRatio < m_flMinHealthRatio )
+		return false;
+	if ( m_flMaxHealthRatio >= 0.0f && flRatio > m_flMaxHealthRatio )
+		return false;
+	return true;
+}
+
+bool CAI_ScriptConditions::EvalWeaponClass( const EvalArgs_t &args )
+{
+	if ( !hl2ce::GetConfig().UseLogicSuiteExtended() || m_iszRequiredWeaponClass == NULL_STRING )
+		return true;
+	if ( !args.pActor )
+		return false;
+
+	CBaseCombatCharacter *pBCC = args.pActor->MyCombatCharacterPointer();
+	if ( !pBCC )
+		return false;
+	CBaseCombatWeapon *pWeapon = pBCC->GetActiveWeapon();
+	return ( pWeapon && FClassnameIs( pWeapon, STRING( m_iszRequiredWeaponClass ) ) );
+}
+
+bool CAI_ScriptConditions::EvalSquadCount( const EvalArgs_t &args )
+{
+	if ( !hl2ce::GetConfig().UseLogicSuiteExtended() )
+		return true;
+	if ( m_nMinSquadCount < 0 && m_nMaxSquadCount < 0 )
+		return true;
+
+	CAI_BaseNPC *pNPC = args.pActor ? args.pActor->MyNPCPointer() : NULL;
+	const int nCount = ( pNPC && pNPC->GetSquad() ) ? pNPC->GetSquad()->NumMembers() : 0;
+	if ( m_nMinSquadCount >= 0 && nCount < m_nMinSquadCount )
+		return false;
+	if ( m_nMaxSquadCount >= 0 && nCount > m_nMaxSquadCount )
+		return false;
+	return true;
+}
+
+bool CAI_ScriptConditions::EvalActorTargetLook( const EvalArgs_t &args )
+{
+	if ( !hl2ce::GetConfig().UseLogicSuiteExtended() || m_flActorTargetFOV < 0.0f )
+		return true;
+	if ( !args.pActor || !args.pTarget )
+		return false;
+
+	return IsInFOV( args.pActor, args.pTarget, m_flActorTargetFOV, m_bActorTargetFOVTrueCone );
+}
+
+bool CAI_ScriptConditions::EvalAlertState( const EvalArgs_t &args )
+{
+	if ( !hl2ce::GetConfig().UseLogicSuiteExtended() || m_nRequiredAlertState <= 0 )
+		return true;
+
+	CAI_BaseNPC *pNPC = args.pActor ? args.pActor->MyNPCPointer() : NULL;
+	if ( !pNPC )
+		return false;
+
+	return ( static_cast<int32>( pNPC->GetState() ) == m_nRequiredAlertState );
+}
+
+bool CAI_ScriptConditions::EvalArmor( const EvalArgs_t &args )
+{
+	if ( !hl2ce::GetConfig().UseLogicSuiteExtended() )
+		return true;
+	if ( m_nMinArmor < 0 && m_nMaxArmor < 0 )
+		return true;
+	if ( !args.pActor )
+		return false;
+
+	int32 nArmor = hl2ce::ai::GetNPCArmor( args.pActor );
+	if ( args.pActor->IsPlayer() )
+	{
+		CBasePlayer *pPlr = ToBasePlayer( args.pActor );
+		if ( pPlr )
+			nArmor = pPlr->ArmorValue();
+	}
+
+	if ( m_nMinArmor >= 0 && nArmor < m_nMinArmor )
+		return false;
+	if ( m_nMaxArmor >= 0 && nArmor > m_nMaxArmor )
+		return false;
+	return true;
+}
+#endif
 
 //-----------------------------------------------------------------------------
 

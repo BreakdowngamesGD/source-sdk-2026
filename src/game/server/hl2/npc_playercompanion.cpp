@@ -7,6 +7,9 @@
 #include "cbase.h"
 
 #include "npc_playercompanion.h"
+#ifdef HL2CE
+#include "hl2ce/ai/ce_ai_tactics.h"
+#endif
 
 #include "combine_mine.h"
 #include "fire.h"
@@ -849,6 +852,16 @@ int CNPC_PlayerCompanion::SelectSchedulePlayerPush()
 			return SCHED_MOVE_AWAY;
 		}
 	}
+#ifdef HL2CE
+	if ( !IsInAScript() && !IgnorePlayerPushing() && GlobalEntity_GetState( "gordon_precriminal" ) != GLOBAL_ON )
+	{
+		if ( hl2ce::ai::ShouldRebelYieldDoorway( this, AI_GetSinglePlayer() ) )
+		{
+			m_bMovingAwayFromPlayer = true;
+			return SCHED_MOVE_AWAY;
+		}
+	}
+#endif
 
 	return SCHED_NONE;
 }
@@ -873,6 +886,12 @@ bool CNPC_PlayerCompanion::IgnorePlayerPushing( void )
 //-----------------------------------------------------------------------------
 int CNPC_PlayerCompanion::SelectScheduleCombat()
 {
+#ifdef HL2CE
+	if ( hl2ce::ai::ShouldRebelRetainCover( this ) && HasCondition( COND_HEAVY_DAMAGE ) )
+	{
+		return SCHED_TAKE_COVER_FROM_ENEMY;
+	}
+#endif
 	if ( CanReload() && (HasCondition ( COND_NO_PRIMARY_AMMO ) || HasCondition(COND_LOW_PRIMARY_AMMO)) )
 	{
 		return SCHED_HIDE_AND_RELOAD;

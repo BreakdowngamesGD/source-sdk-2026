@@ -28,6 +28,9 @@
 #include "ai_moveshoot.h"
 #include "entityoutput.h"
 #include "utlvector.h"
+#ifdef HL2CE
+#include "ce_config.h"
+#endif
 #include "activitylist.h"
 #include "bitstring.h"
 #include "ai_basenpc.h"
@@ -2110,6 +2113,12 @@ public:
 	CNetworkVar( int,   m_iSpeedModRadius );
 	CNetworkVar( int,   m_iSpeedModSpeed );
 	CNetworkVar( float, m_flTimePingEffect );			// Display the pinged effect until this time
+#if defined( HL2CE ) && HL2CE_SAVE_ABI_EXTENDED
+	int32    m_nHL2CEArmor;
+	float    m_flHL2CEDamageMult;
+	string_t m_iszHL2CEWeaponOverride;
+	string_t m_iszHL2CEDropAmmo;
+#endif
 
 	void				InputActivateSpeedModifier( inputdata_t &inputdata ) { m_bSpeedModActive = true; }
 	void				InputDisableSpeedModifier( inputdata_t &inputdata ) { m_bSpeedModActive = false; }

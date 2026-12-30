@@ -109,6 +109,18 @@ public:
 		m_fActorInPVS( TRS_NONE ),
 		m_fActorInVehicle( TRS_NONE ),
 		m_fPlayerInVehicle( TRS_NONE )
+#ifdef HL2CE
+		, m_flMinHealthRatio( -1.0f )
+		, m_flMaxHealthRatio( -1.0f )
+		, m_iszRequiredWeaponClass( NULL_STRING )
+		, m_nMinSquadCount( -1 )
+		, m_nMaxSquadCount( -1 )
+		, m_flActorTargetFOV( -1.0f )
+		, m_bActorTargetFOVTrueCone( false )
+		, m_nRequiredAlertState( 0 )
+		, m_nMinArmor( -1 )
+		, m_nMaxArmor( -1 )
+#endif
 	{
 #ifndef HL2_EPISODIC
 		m_hActor = NULL;
@@ -148,6 +160,14 @@ private:
 	bool EvalActorInPVS( const EvalArgs_t &args );
 	bool EvalPlayerInVehicle( const EvalArgs_t &args );
 	bool EvalActorInVehicle( const EvalArgs_t &args );
+#ifdef HL2CE
+	bool EvalHealthRatio( const EvalArgs_t &args );
+	bool EvalWeaponClass( const EvalArgs_t &args );
+	bool EvalSquadCount( const EvalArgs_t &args );
+	bool EvalActorTargetLook( const EvalArgs_t &args );
+	bool EvalAlertState( const EvalArgs_t &args );
+	bool EvalArmor( const EvalArgs_t &args );
+#endif
 
 	void OnEntitySpawned( CBaseEntity *pEntity );
 
@@ -243,6 +263,18 @@ private:
 
 	ThreeState_t	m_fActorInVehicle;
 	ThreeState_t	m_fPlayerInVehicle;
+#ifdef HL2CE
+	float			m_flMinHealthRatio;
+	float			m_flMaxHealthRatio;
+	string_t		m_iszRequiredWeaponClass;
+	int32			m_nMinSquadCount;
+	int32			m_nMaxSquadCount;
+	float			m_flActorTargetFOV;
+	bool			m_bActorTargetFOVTrueCone;
+	int32			m_nRequiredAlertState;
+	int32			m_nMinArmor;
+	int32			m_nMaxArmor;
+#endif
 
 	CUtlVector< CAI_ScriptConditionsElement > m_ElementList;
 

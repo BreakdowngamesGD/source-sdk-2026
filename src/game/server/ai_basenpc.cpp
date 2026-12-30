@@ -7,6 +7,10 @@
 #include "cbase.h"
 
 #include "ai_basenpc.h"
+#ifdef HL2CE
+#include "ce_config.h"
+#include "hl2ce/ai/ce_ai_tactics.h"
+#endif
 #include "fmtstr.h"
 #include "activitylist.h"
 #include "animation.h"
@@ -590,6 +594,10 @@ void CAI_BaseNPC::Event_Killed( const CTakeDamageInfo &info )
 	m_lifeState = LIFE_DYING;
 
 	CleanupOnDeath( info.GetAttacker() );
+#ifdef HL2CE
+	hl2ce::ai::CleanupDeadNPCState( this );
+	hl2ce::ai::HandleCustomLoadoutDeath( this );
+#endif
 
 	StopLoopingSounds();
 	DeathSound( info );
@@ -710,8 +718,15 @@ int CAI_BaseNPC::OnTakeDamage_Alive( const CTakeDamageInfo &info )
 {
 	Forget( bits_MEMORY_INCOVER );
 
+#ifdef HL2CE
+	CTakeDamageInfo ceInfo = info;
+	hl2ce::ai::ApplyCustomLoadoutIncomingDamage( this, ceInfo );
+	if ( !BaseClass::OnTakeDamage_Alive( ceInfo ) )
+		return 0;
+#else
 	if ( !BaseClass::OnTakeDamage_Alive( info ) )
 		return 0;
+#endif
 
 	if ( GetSleepState() == AISS_WAITING_FOR_THREAT )
 		Wake();
@@ -10778,6 +10793,13 @@ BEGIN_DATADESC( CAI_BaseNPC )
 	DEFINE_THINKFUNC( CorpseFallThink ),
 	DEFINE_THINKFUNC( NPCInitThink ),
 
+#if defined( HL2CE ) && HL2CE_SAVE_ABI_EXTENDED
+	DEFINE_KEYFIELD( m_nHL2CEArmor,            FIELD_INTEGER, "hl2ce_armor" ),
+	DEFINE_KEYFIELD( m_flHL2CEDamageMult,      FIELD_FLOAT,   "hl2ce_damage_mult" ),
+	DEFINE_KEYFIELD( m_iszHL2CEWeaponOverride, FIELD_STRING,  "hl2ce_weapon_override" ),
+	DEFINE_KEYFIELD( m_iszHL2CEDropAmmo,       FIELD_STRING,  "hl2ce_drop_ammo" ),
+#endif
+
 END_DATADESC()
 
 //-----------------------------------------------------------------------------
@@ -10910,6 +10932,10 @@ void CAI_BaseNPC::Activate( void )
 			m_hEnemyFilter = dynamic_cast<CBaseFilter*>(pFilter);
 		}
 	}
+
+#ifdef HL2CE
+	hl2ce::ai::ApplyCustomLoadoutOnActivate( this );
+#endif
 
 #ifdef AI_MONITOR_FOR_OSCILLATION
 	m_ScheduleHistory.RemoveAll();
@@ -11272,7 +11298,14 @@ void CAI_BaseNPC::RestoreConditions( IRestore &restore, CAI_ScheduleBits *pCondi
 //-----------------------------------------------------------------------------
 bool CAI_BaseNPC::KeyValue( const char *szKeyName, const char *szValue )
 {
+#ifdef HL2CE
+	const bool bHandledByCE = hl2ce::ai::HandleNPCKeyValue( this, szKeyName, szValue );
+#endif
 	bool bResult = BaseClass::KeyValue( szKeyName, szValue );
+#ifdef HL2CE
+	if ( bHandledByCE )
+		bResult = true;
+#endif
 
 	if( !bResult )
 	{

@@ -117,6 +117,11 @@ void CConfig::ResetToDefaults()
 	// Mapbase VScript & script_hook toggles
 	m_bVScriptSafeWrappers   = true;
 	m_bScriptHookEnabled     = true;
+
+	// Mapbase AI, Rebel Squad, & Custom NPC Loadout toggles
+	m_nAICombineTacticsMode  = MODE_STANDARD; // 1 = Mapbase
+	m_nAIRebelCommandsMode   = MODE_STANDARD; // 1 = Mapbase
+	m_bNPCCustomLoadouts     = true;
 }
 
 //-----------------------------------------------------------------------------
@@ -180,6 +185,10 @@ void CConfig::ApplyParsedKeyValues( KeyValues *pRoot )
 
 	m_bVScriptSafeWrappers   = GetBool( "Features", "ce_vscript_safe_wrappers", m_bVScriptSafeWrappers );
 	m_bScriptHookEnabled     = GetBool( "Features", "ce_script_hook_enabled", m_bScriptHookEnabled );
+
+	m_nAICombineTacticsMode  = GetMode( "Features", "ce_ai_combine_tactics", m_nAICombineTacticsMode, MODE_OFF, MODE_STANDARD );
+	m_nAIRebelCommandsMode   = GetMode( "Features", "ce_ai_rebel_commands", m_nAIRebelCommandsMode, MODE_OFF, MODE_STANDARD );
+	m_bNPCCustomLoadouts     = GetBool( "Features", "ce_npc_custom_loadouts", m_bNPCCustomLoadouts );
 }
 
 //-----------------------------------------------------------------------------
@@ -309,6 +318,9 @@ uint32 CConfig::ComputeSaveFeatureFlags() const
 		nFlags |= SAVE_FLAG_ENTITY_IO_EXT;
 	if ( m_nPhysRestoreMode == MODE_STANDARD )
 		nFlags |= SAVE_FLAG_PHYS_ADAPTER;
+#if HL2CE_SAVE_ABI_EXTENDED
+	nFlags |= SAVE_FLAG_ABI_EXTENDED;
+#endif
 
 	return nFlags;
 }
@@ -453,6 +465,9 @@ void CConfig::DumpToConsole() const
 	Msg( "  features.movement_polish  = %d\n", m_bMovementPolish ? 1 : 0 );
 	Msg( "  features.vscript_wrappers = %d\n", m_bVScriptSafeWrappers ? 1 : 0 );
 	Msg( "  features.script_hook      = %d\n", m_bScriptHookEnabled ? 1 : 0 );
+	Msg( "  features.ai_combine       = %d\n", m_nAICombineTacticsMode );
+	Msg( "  features.ai_rebel_cmds    = %d\n", m_nAIRebelCommandsMode );
+	Msg( "  features.npc_loadouts     = %d\n", m_bNPCCustomLoadouts ? 1 : 0 );
 	Msg( "  save_abi                  = v%u, %u-bit, flags=0x%08X, hash=0x%08X\n",
 		abi.m_nABIVersion, abi.m_nPointerSize * 8u, abi.m_nFeatureFlags, abi.m_nConfigHash );
 }

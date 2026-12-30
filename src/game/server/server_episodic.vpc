@@ -75,6 +75,12 @@ $Project "Server (Episodic)"
 				$File	"hl2ce\entities\ce_radar_waypoints.h"
 				$File	"hl2ce\entities\ce_radar_waypoints.cpp"
 			}
+
+			$Folder	"AI"
+			{
+				$File	"hl2ce\ai\ce_ai_tactics.h"
+				$File	"hl2ce\ai\ce_ai_tactics.cpp"
+			}
 		}
 
 		$Folder	"HL2 DLL"
