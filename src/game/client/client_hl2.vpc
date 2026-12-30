@@ -15,8 +15,8 @@ $Configuration
 {
 	$Compiler
 	{
-		$AdditionalIncludeDirectories	".\hl2;.\hl2\elements;$SRCDIR\game\shared\hl2;$BASE"
-		$PreprocessorDefinitions		"$BASE;HL2_CLIENT_DLL"
+		$AdditionalIncludeDirectories	".\hl2;.\hl2\elements;.\hl2ce;$SRCDIR\game\shared\hl2;$SRCDIR\game\shared\hl2ce;$BASE"
+		$PreprocessorDefinitions		"$BASE;HL2_CLIENT_DLL;HL2CE;HL2CE_ENGINE_NATIVE=0"
 	}
 }
 
@@ -27,6 +27,15 @@ $Project "Client (HL2)"
 		$File	"hud_chat.cpp"
 		$File	"c_team_objectiveresource.cpp"
 		$File	"c_team_objectiveresource.h"
+
+		$Folder	"HL2CE"
+		{
+			$File	"$SRCDIR\game\shared\hl2ce\ce_backend.h"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_config.h"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_config.cpp"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_diagnostics.h"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_diagnostics.cpp"
+		}
 
 		$Folder	"HL2 DLL"
 		{

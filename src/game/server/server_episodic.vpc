@@ -14,8 +14,8 @@ $Configuration
 {
 	$Compiler
 	{
-		$AdditionalIncludeDirectories	"$BASE;$SRCDIR\game\shared\hl2;$SRCDIR\game\shared\episodic;.\hl2;.\episodic"
-		$PreprocessorDefinitions		"$BASE;HL2_DLL;HL2_EPISODIC;USES_SAVERESTORE"
+		$AdditionalIncludeDirectories	"$BASE;$SRCDIR\game\shared\hl2;$SRCDIR\game\shared\episodic;$SRCDIR\game\shared\hl2ce;.\hl2;.\episodic;.\hl2ce"
+		$PreprocessorDefinitions		"$BASE;HL2_DLL;HL2_EPISODIC;USES_SAVERESTORE;HL2CE;HL2CE_ENGINE_NATIVE=0"
 	}
 }
 
@@ -48,6 +48,15 @@ $Project "Server (Episodic)"
 		$File	"vehicle_choreo_generic.cpp"
 		$File	"$SRCDIR\game\shared\vehicle_choreo_generic_shared.h"
 		$File	"$SRCDIR\game\shared\weapon_parse_default.cpp"
+
+		$Folder	"HL2CE"
+		{
+			$File	"$SRCDIR\game\shared\hl2ce\ce_backend.h"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_config.h"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_config.cpp"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_diagnostics.h"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_diagnostics.cpp"
+		}
 
 		$Folder	"HL2 DLL"
 		{
