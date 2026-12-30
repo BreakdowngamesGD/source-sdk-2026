@@ -14,6 +14,9 @@
 #include "ai_basenpc.h"
 #include "ai_squadslot.h"
 #include "ammodef.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 #include "ndebugoverlay.h"
 #include "player.h"
 #include "physics.h"
@@ -2997,7 +3000,13 @@ int CBaseCombatCharacter::GiveAmmo( int iCount, int iAmmoIndex, bool bSuppressSo
 		return 0;
 
 	int iMax = GetAmmoDef()->MaxCarry(iAmmoIndex);
+#ifdef HL2CE
+	int iAdd = hl2ce::UseMapbaseWeaponParity()
+		? hl2ce::ComputeParityAmmoPickup( m_iAmmo[iAmmoIndex], iCount, iMax )
+		: MIN( iCount, iMax - m_iAmmo[iAmmoIndex] );
+#else
 	int iAdd = MIN( iCount, iMax - m_iAmmo[iAmmoIndex] );
+#endif
 	if ( iAdd < 1 )
 		return 0;
 

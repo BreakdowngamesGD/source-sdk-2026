@@ -5,6 +5,9 @@
 //=============================================================================//
 #include "cbase.h"
 #include "hl_gamemovement.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 #include "in_buttons.h"
 #include "utlrbtree.h"
 #include "hl2_shareddefs.h"
@@ -1077,7 +1080,19 @@ bool CHL2GameMovement::LadderMove( void )
 
 		VectorNormalize( jumpDir );
 
+#ifdef HL2CE
+		if ( hl2ce::UseMovementPolish() )
+		{
+			Vector vecLadderNormal( 0.0f, 0.0f, 0.0f );
+			hl2ce::ComputeCleanLadderDismountVelocity( jumpDir, vecLadderNormal, mv->m_vecVelocity );
+		}
+		else
+		{
+			VectorScale( jumpDir, MAX_CLIMB_SPEED, mv->m_vecVelocity );
+		}
+#else
 		VectorScale( jumpDir, MAX_CLIMB_SPEED, mv->m_vecVelocity );
+#endif
 		// Tracker 13558:  Don't add any extra z velocity if facing downward at all
 		if ( m_vecForward.z >= 0.0f )
 		{

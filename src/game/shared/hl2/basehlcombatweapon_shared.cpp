@@ -6,6 +6,9 @@
 
 #include "cbase.h"
 #include "basehlcombatweapon_shared.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 
 #include "hl2_player_shared.h"
 
@@ -177,6 +180,17 @@ bool CBaseHLCombatWeapon::WeaponShouldBeLowered( void )
 
 	if ( GlobalEntity_GetState( "friendly_encounter" ) == GLOBAL_ON )
 		return true;
+
+#ifdef HL2CE
+	if ( hl2ce::UseMapbaseWeaponParity() )
+	{
+		CHL2_Player *pPlayer = dynamic_cast<CHL2_Player *>( GetOwner() );
+		if ( pPlayer && pPlayer->IsSprinting() && !m_bInReload && m_flNextPrimaryAttack <= gpGlobals->curtime )
+		{
+			return true;
+		}
+	}
+#endif
 
 #endif
 

@@ -57,6 +57,8 @@ $Project "Server (HL2)"
 			$File	"$SRCDIR\game\shared\hl2ce\ce_config.cpp"
 			$File	"$SRCDIR\game\shared\hl2ce\ce_diagnostics.h"
 			$File	"$SRCDIR\game\shared\hl2ce\ce_diagnostics.cpp"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_weapons_movement.h"
+			$File	"$SRCDIR\game\shared\hl2ce\ce_weapons_movement.cpp"
 
 			$Folder	"Entities"
 			{

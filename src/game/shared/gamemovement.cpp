@@ -7,6 +7,9 @@
 #include "cbase.h"
 #include "gamemovement.h"
 #include "in_buttons.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 #include <stdarg.h>
 #include "movevars_shared.h"
 #include "engine/IEngineTrace.h"
@@ -1718,8 +1721,14 @@ void CGameMovement::AirAccelerate( Vector& wishdir, float wishspeed, float accel
 		return;
 
 	// Cap speed
+#ifdef HL2CE
+	const float flAirCap = hl2ce::GetTunableAirSpeedCap( GetAirSpeedCap() );
+	if ( wishspd > flAirCap )
+		wishspd = flAirCap;
+#else
 	if ( wishspd > GetAirSpeedCap() )
 		wishspd = GetAirSpeedCap();
+#endif
 
 	// Determine veer amount
 	currentspeed = mv->m_vecVelocity.Dot(wishdir);
@@ -4279,6 +4288,9 @@ void CGameMovement::FinishUnDuckJump( trace_t &trace )
 	player->SetViewOffset( vecViewOffset );
 
 	VectorSubtract( vecNewOrigin, viewDelta, vecNewOrigin );
+#ifdef HL2CE
+	hl2ce::SanitizeDuckHullOrigin( mv->GetAbsOrigin(), vecNewOrigin, 40.0f );
+#endif
 	mv->SetAbsOrigin( vecNewOrigin );
 
 	// Recategorize position since ducking can change origin
@@ -4383,7 +4395,11 @@ void CGameMovement::HandleDuckingSpeedCrop( void )
 {
 	if ( !( m_iSpeedCropped & SPEED_CROPPED_DUCK ) && ( player->GetFlags() & FL_DUCKING ) && ( player->GetGroundEntity() != NULL ) )
 	{
+#ifdef HL2CE
+		float frac = hl2ce::GetCrouchSpeedMultiplier();
+#else
 		float frac = 0.33333333f;
+#endif
 		mv->m_flForwardMove	*= frac;
 		mv->m_flSideMove	*= frac;
 		mv->m_flUpMove		*= frac;

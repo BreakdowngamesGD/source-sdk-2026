@@ -8,6 +8,9 @@
 #include "in_buttons.h"
 #include "engine/IEngineSound.h"
 #include "ammodef.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 #include "SoundEmitterSystem/isoundemittersystembase.h"
 #include "physics_saverestore.h"
 #include "datacache/imdlcache.h"
@@ -1491,6 +1494,19 @@ bool CBaseCombatWeapon::Holster( CBaseCombatWeapon *pSwitchingTo )
 	// cancel any reload in progress.
 	m_bInReload = false; 
 	m_bFiringWholeClip = false;
+#ifdef HL2CE
+	if ( hl2ce::ShouldFixReloadInterrupts() )
+	{
+		if ( m_flNextPrimaryAttack > gpGlobals->curtime )
+		{
+			m_flNextPrimaryAttack = gpGlobals->curtime;
+		}
+		if ( m_flNextSecondaryAttack > gpGlobals->curtime )
+		{
+			m_flNextSecondaryAttack = gpGlobals->curtime;
+		}
+	}
+#endif
 
 	// kill any think functions
 	SetThink(NULL);

@@ -6,6 +6,10 @@
 
 #include "cbase.h"
 #include "hl2_player.h"
+#ifdef HL2CE
+#include "ce_config.h"
+#include "ce_weapons_movement.h"
+#endif
 #include "globalstate.h"
 #include "game.h"
 #include "gamerules.h"
@@ -158,6 +162,12 @@ bool g_bCacheLegacyFlashlightStatus = true;
 bool g_bUseLegacyFlashlight;
 bool Flashlight_UseLegacyVersion( void )
 {
+#ifdef HL2CE
+	if ( hl2ce::GetConfig().IsEnabled() )
+	{
+		return hl2ce::UseLegacyUnifiedAuxFlashlight();
+	}
+#endif
 	// If this is the first run through, cache off what the answer should be (cannot change during a session)
 	if ( g_bCacheLegacyFlashlightStatus )
 	{

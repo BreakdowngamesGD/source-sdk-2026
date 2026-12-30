@@ -18,6 +18,9 @@
 #include "soundent.h"
 #include "vstdlib/random.h"
 #include "gamestats.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -568,6 +571,12 @@ void CWeaponShotgun::ItemPostFrame( void )
 			m_bInReload		= false;
 			m_bNeedPump		= false;
 			m_bDelayedFire1 = true;
+#ifdef HL2CE
+			if ( hl2ce::ShouldAllowShotgunReloadInterrupt( m_iClip1, 1 ) && m_flNextPrimaryAttack > gpGlobals->curtime )
+			{
+				m_flNextPrimaryAttack = gpGlobals->curtime;
+			}
+#endif
 		}
 		// If I'm secondary firing and have one round stop reloading and fire
 		else if ((pOwner->m_nButtons & IN_ATTACK2 ) && (m_iClip1 >=2))
@@ -575,6 +584,12 @@ void CWeaponShotgun::ItemPostFrame( void )
 			m_bInReload		= false;
 			m_bNeedPump		= false;
 			m_bDelayedFire2 = true;
+#ifdef HL2CE
+			if ( hl2ce::ShouldAllowShotgunReloadInterrupt( m_iClip1, 2 ) && m_flNextPrimaryAttack > gpGlobals->curtime )
+			{
+				m_flNextPrimaryAttack = gpGlobals->curtime;
+			}
+#endif
 		}
 		else if (m_flNextPrimaryAttack <= gpGlobals->curtime)
 		{

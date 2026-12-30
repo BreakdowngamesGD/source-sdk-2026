@@ -139,6 +139,13 @@ public:
 	bool UseEnvEntityMakerPlus() const { return m_bEnabled && m_bEnvEntityMakerPlus; }
 	bool UseRadarWaypoints() const { return m_bEnabled && m_bRadarWaypoints; }
 
+	// Mapbase Weapon, Attachment, Suit, and Movement toggles
+	bool FixMuzzleDlightOrigin() const { return m_bEnabled && m_bFixMuzzleDlightOrigin; }
+	bool FixReloadInterrupts() const { return m_bEnabled && m_bFixReloadInterrupts; }
+	int32 GetWeaponParityMode() const { return m_bEnabled ? m_nWeaponParityMode : MODE_OFF; } // 0 = Stock, 1 = Mapbase
+	int32 GetSuitAuxMode() const { return m_bEnabled ? m_nSuitAuxMode : MODE_OFF; }           // 0 = Unified AUX, 1 = EP2 separated flashlight
+	bool UseMovementPolish() const { return m_bEnabled && m_bMovementPolish; }
+
 	// Generic KeyValues lookup helpers for downstream HL2:CE modules
 	bool GetBool( const char *pszSection, const char *pszKey, bool bDefault ) const;
 	int32 GetMode( const char *pszSection, const char *pszKey, int32 nDefault, int32 nMin = MODE_OFF, int32 nMax = MODE_EXTENDED ) const;
@@ -191,6 +198,12 @@ private:
 	bool m_bFiltersExtended;
 	bool m_bEnvEntityMakerPlus;
 	bool m_bRadarWaypoints;
+
+	bool  m_bFixMuzzleDlightOrigin;
+	bool  m_bFixReloadInterrupts;
+	int32 m_nWeaponParityMode;
+	int32 m_nSuitAuxMode;
+	bool  m_bMovementPolish;
 };
 
 // Global config accessor

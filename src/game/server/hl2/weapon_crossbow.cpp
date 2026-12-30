@@ -23,6 +23,9 @@
 #include "beam_shared.h"
 #include "rumble_shared.h"
 #include "gamestats.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 #include "decals.h"
 
 #ifdef PORTAL
@@ -568,6 +571,12 @@ void CWeaponCrossbow::SecondaryAttack( void )
 //-----------------------------------------------------------------------------
 bool CWeaponCrossbow::Reload( void )
 {
+#ifdef HL2CE
+	if ( hl2ce::ShouldCancelCrossbowZoom( m_bInZoom ) )
+	{
+		ToggleZoom();
+	}
+#endif
 	if ( BaseClass::Reload() )
 	{
 		m_bMustReload = false;
@@ -722,6 +731,12 @@ bool CWeaponCrossbow::Deploy( void )
 //-----------------------------------------------------------------------------
 bool CWeaponCrossbow::Holster( CBaseCombatWeapon *pSwitchingTo )
 {
+#ifdef HL2CE
+	if ( hl2ce::ShouldCancelCrossbowZoom( m_bInZoom ) )
+	{
+		ToggleZoom();
+	}
+#endif
 	StopEffects();
 	return BaseClass::Holster( pSwitchingTo );
 }

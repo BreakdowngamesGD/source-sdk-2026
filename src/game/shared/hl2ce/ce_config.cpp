@@ -102,6 +102,17 @@ void CConfig::ResetToDefaults()
 	m_bFiltersExtended    = true;
 	m_bEnvEntityMakerPlus = true;
 	m_bRadarWaypoints     = true;
+
+	// Mapbase Weapon, Attachment, Suit, and Movement toggles
+	m_bFixMuzzleDlightOrigin = true;
+	m_bFixReloadInterrupts   = true;
+	m_nWeaponParityMode      = MODE_STANDARD; // 1 = Mapbase
+#ifdef HL2_EPISODIC
+	m_nSuitAuxMode           = MODE_STANDARD; // 1 = EP2 separated flashlight
+#else
+	m_nSuitAuxMode           = MODE_OFF;      // 0 = Stock unified AUX
+#endif
+	m_bMovementPolish        = true;
 }
 
 //-----------------------------------------------------------------------------
@@ -156,6 +167,12 @@ void CConfig::ApplyParsedKeyValues( KeyValues *pRoot )
 	m_bFiltersExtended    = GetBool( "Features", "ce_filters_extended", m_bFiltersExtended );
 	m_bEnvEntityMakerPlus = GetBool( "Features", "ce_env_entity_maker_plus", m_bEnvEntityMakerPlus );
 	m_bRadarWaypoints     = GetBool( "Features", "ce_radar_waypoints", m_bRadarWaypoints );
+
+	m_bFixMuzzleDlightOrigin = GetBool( "Features", "ce_fix_muzzle_dlight_origin", m_bFixMuzzleDlightOrigin );
+	m_bFixReloadInterrupts   = GetBool( "Features", "ce_fix_reload_interrupts", m_bFixReloadInterrupts );
+	m_nWeaponParityMode      = GetMode( "Features", "ce_weapon_parity_mode", m_nWeaponParityMode, MODE_OFF, MODE_STANDARD );
+	m_nSuitAuxMode           = GetMode( "Features", "ce_suit_aux_mode", m_nSuitAuxMode, MODE_OFF, MODE_STANDARD );
+	m_bMovementPolish        = GetBool( "Features", "ce_movement_polish", m_bMovementPolish );
 }
 
 //-----------------------------------------------------------------------------
@@ -422,6 +439,11 @@ void CConfig::DumpToConsole() const
 	Msg( "  features.filters_extended = %d\n", m_bFiltersExtended ? 1 : 0 );
 	Msg( "  features.ent_maker_plus   = %d\n", m_bEnvEntityMakerPlus ? 1 : 0 );
 	Msg( "  features.radar_waypoints  = %d\n", m_bRadarWaypoints ? 1 : 0 );
+	Msg( "  features.muzzle_dlight    = %d\n", m_bFixMuzzleDlightOrigin ? 1 : 0 );
+	Msg( "  features.reload_interrupt = %d\n", m_bFixReloadInterrupts ? 1 : 0 );
+	Msg( "  features.weapon_parity    = %d\n", m_nWeaponParityMode );
+	Msg( "  features.suit_aux_mode    = %d\n", m_nSuitAuxMode );
+	Msg( "  features.movement_polish  = %d\n", m_bMovementPolish ? 1 : 0 );
 	Msg( "  save_abi                  = v%u, %u-bit, flags=0x%08X, hash=0x%08X\n",
 		abi.m_nABIVersion, abi.m_nPointerSize * 8u, abi.m_nFeatureFlags, abi.m_nConfigHash );
 }

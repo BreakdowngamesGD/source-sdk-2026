@@ -46,6 +46,9 @@
 #include "gamestringpool.h"
 #include "jigglebones.h"
 #include "toolframework_client.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 #include "vstdlib/jobthread.h"
 #include "bonetoworldarray.h"
 #include "posedebugger.h"
@@ -3528,10 +3531,17 @@ void C_BaseAnimating::ProcessMuzzleFlashEvent()
 		{
 			Vector vAttachment;
 			QAngle dummyAngles;
+			int nLightKey = LIGHT_INDEX_MUZZLEFLASH + index;
+#ifdef HL2CE
+			const int nAttachIdx = hl2ce::ResolveMuzzleAttachmentIndex( this, 1 );
+			if ( !hl2ce::ResolveMuzzleDlightOrigin( this, nAttachIdx, vAttachment, nLightKey ) )
+				return;
+#else
 			GetAttachment( 1, vAttachment, dummyAngles );
+#endif
 
 			// Make an elight
-			dlight_t *el = effects->CL_AllocElight( LIGHT_INDEX_MUZZLEFLASH + index );
+			dlight_t *el = effects->CL_AllocElight( nLightKey );
 			el->origin = vAttachment;
 			el->radius = random->RandomInt( 32, 64 ); 
 			el->decay = el->radius / 0.05f;

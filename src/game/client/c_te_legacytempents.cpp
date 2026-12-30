@@ -26,6 +26,9 @@
 #include "SoundEmitterSystem/isoundemittersystembase.h"
 #include "view.h"
 #include "tier0/vprof.h"
+#ifdef HL2CE
+#include "ce_weapons_movement.h"
+#endif
 #include "particles_localspace.h"
 #include "physpropclientside.h"
 #include "tier0/icommandline.h"
@@ -2812,7 +2815,15 @@ void CTempEnts::MuzzleFlash_Combine_NPC( ClientEntityHandle_t hEntity, int attac
 		C_BaseEntity *pEnt = ClientEntityList().GetBaseEntityFromHandle( hEntity );
 		if ( pEnt )
 		{
-			dlight_t *el = effects->CL_AllocElight( LIGHT_INDEX_MUZZLEFLASH + pEnt->entindex() );
+			int nLightKey = LIGHT_INDEX_MUZZLEFLASH + pEnt->entindex();
+#ifdef HL2CE
+			C_BaseAnimating *pAnim = pEnt->GetBaseAnimating();
+			if ( pAnim )
+			{
+				hl2ce::ResolveMuzzleDlightOrigin( pAnim, attachmentIndex, origin, nLightKey );
+			}
+#endif
+			dlight_t *el = effects->CL_AllocElight( nLightKey );
 
 			el->origin	= origin;
 
