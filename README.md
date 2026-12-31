@@ -1,10 +1,12 @@
-# Source SDK 2013
+# Source SDK 2026
 
-Source code for Source SDK 2013.
+Source code for Source SDK 2026.
 
-Contains the game code for Half-Life 2, HL2: DM and TF2.
+The Purpose of this Page is to host the SDK code for Half-Life 2: Community Edition
 
-**Now including Team Fortress 2! ✨**
+Contains the game code for Half-Life 2 20th anniversary, mapbase, EZ2, HL2: DM and TF2.
+
+**Now including Entropy Zero 2 and Mapbase! ✨**
 
 For HL2/Episodic build and launch instructions, see [README_EPISODIC.md](README_EPISODIC.md).
 
@@ -12,7 +14,7 @@ For HL2/Episodic build and launch instructions, see [README_EPISODIC.md](README_
 
 Clone the repository using the following command:
 
-`git clone https://github.com/ValveSoftware/source-sdk-2013`
+`git clone https://github.com/BreakdowngamesGD/source-sdk-2026`
 
 ### Windows
 
